@@ -26,7 +26,7 @@ I can't create it for you because signup needs your email or phone and a captcha
 1. **One tweet a day, minimum.** Post at roughly the same time each evening.
 2. **Show, don't tell.** Every post carries a screenshot, a screen recording, or a link to a transaction on Solscan.
 3. **Never fake numbers.** If you have 3 users, say "3 users". Judges check on-chain, and honest numbers earn trust.
-4. **Say "devnet / play money" until the legal side is checked.** Don't promote real-money betting.
+4. **Be clear about which network you mean.** Say "devnet (practice)" or "mainnet (real USDC, tiny stakes)" in every post that links to a market. Don't hype winnings or promote betting as a way to make money. Add "unaudited, only stake what you'd happily lose" to any mainnet post.
 5. **Tag, don't spam.** Tag @Predict_PM_AMM when you ship something that uses the pm-AMM. Tag them no more than every other post.
 6. **Reply to everyone** who comments. In week one, replies are your growth.
 
