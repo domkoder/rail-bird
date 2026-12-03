@@ -24,6 +24,7 @@ export interface RailMetadata {
 }
 
 export type OddsSnapshotEventType = "launch" | "trade" | "resolve";
+export type OddsSnapshotTradeSide = "yes" | "no" | "flip_yes" | "flip_no";
 
 export interface OddsSnapshot {
   id: number;
@@ -33,7 +34,7 @@ export interface OddsSnapshot {
   probA: number;
   potUsdc: number;
   eventType: OddsSnapshotEventType;
-  tradeSide: string | null;
+  tradeSide: OddsSnapshotTradeSide | null;
   tradeAmountUsdc: number | null;
   txSignature: string;
 }

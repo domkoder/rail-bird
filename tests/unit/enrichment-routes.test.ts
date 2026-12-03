@@ -13,21 +13,44 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function clearSupabaseEnv() {
+  delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+  delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_SECRET_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+}
+
 describe("GET /api/rails/enrichment", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    delete process.env.SUPABASE_SECRET_KEY;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    clearSupabaseEnv();
   });
 
   afterEach(() => {
     process.env = originalEnv;
+  });
+
+  it("never falls back to secret/service-role keys on public read endpoints", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = SUPABASE_URL;
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_should_not_be_used_for_public_reads";
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    const req = new Request("http://127.0.0.1:3000/api/rails/enrichment?network=devnet");
+    const res = await getBoardEnrichment(req);
+
+    expect(res.status).toBe(200);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({
+      network: "devnet",
+      degraded: true,
+      verifiedResolvers: {},
+      railMetadata: {},
+      oddsSnapshots: {},
+    });
   });
 
   it("rejects invalid network query parameter with 400", async () => {
@@ -182,11 +205,7 @@ describe("GET /api/rails/[pda]/enrichment", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
-    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    delete process.env.SUPABASE_SECRET_KEY;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    clearSupabaseEnv();
   });
 
   afterEach(() => {
@@ -287,6 +306,7 @@ describe("GET /api/rails/[pda]/enrichment", () => {
       }
 
       if (url.includes("/rest/v1/odds_snapshots")) {
+        expect(url).toContain("order=captured_at.asc");
         return jsonResponse([
           {
             id: 10,

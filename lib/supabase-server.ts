@@ -6,10 +6,20 @@ import {
   type BoardEnrichmentPayload,
   type OddsSnapshot,
   type OddsSnapshotEventType,
+  type OddsSnapshotTradeSide,
   type RailMetadata,
   type SingleRailEnrichmentPayload,
   type VerifiedResolver,
 } from "./enrichment";
+
+const VERIFIED_RESOLVER_COLUMNS =
+  "pubkey, network, display_name, role, x_handle, avatar_url, is_active";
+const RAIL_METADATA_COLUMNS =
+  "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by";
+const ODDS_SNAPSHOT_COLUMNS =
+  "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature";
+
+const MAX_BOARD_SNAPSHOTS = 1000;
 
 interface VerifiedResolverRow {
   pubkey: string;
@@ -42,7 +52,7 @@ interface OddsSnapshotRow {
   prob_a: number;
   pot_usdc: number;
   event_type: OddsSnapshotEventType;
-  trade_side: string | null;
+  trade_side: OddsSnapshotTradeSide | null;
   trade_amount_usdc: number | null;
   tx_signature: string;
 }
@@ -89,13 +99,25 @@ function mapOddsSnapshot(row: OddsSnapshotRow): OddsSnapshot {
   };
 }
 
+function indexVerifiedResolvers(
+  rows: VerifiedResolverRow[] | null,
+): Record<string, VerifiedResolver> {
+  const result: Record<string, VerifiedResolver> = {};
+  for (const row of rows ?? []) {
+    result[row.pubkey] = mapVerifiedResolver(row);
+  }
+  return result;
+}
+
+/**
+ * Public read-only Supabase client (strictly publishable/anon key so RLS
+ * public-read policies are always enforced and secret keys are never used on reads).
+ */
 export function createSupabaseReadClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
-    process.env.SUPABASE_SECRET_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
   if (!url || !key) {
     return null;
@@ -122,25 +144,22 @@ export async function readBoardEnrichment(
     const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
       client
         .from("verified_resolvers")
-        .select("pubkey, network, display_name, role, x_handle, avatar_url, is_active")
+        .select(VERIFIED_RESOLVER_COLUMNS)
         .eq("network", network)
         .eq("is_active", true)
         .retry(false),
       client
         .from("rail_metadata")
-        .select(
-          "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
-        )
+        .select(RAIL_METADATA_COLUMNS)
         .eq("network", network)
         .retry(false),
       client
         .from("odds_snapshots")
-        .select(
-          "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature",
-        )
+        .select(ODDS_SNAPSHOT_COLUMNS)
         .eq("network", network)
         .order("captured_at", { ascending: true })
         .order("id", { ascending: true })
+        .limit(MAX_BOARD_SNAPSHOTS)
         .retry(false),
     ]);
 
@@ -148,10 +167,9 @@ export async function readBoardEnrichment(
       return createEmptyBoardEnrichment(network, true);
     }
 
-    const verifiedResolvers: Record<string, VerifiedResolver> = {};
-    for (const row of (resolversRes.data ?? []) as VerifiedResolverRow[]) {
-      verifiedResolvers[row.pubkey] = mapVerifiedResolver(row);
-    }
+    const verifiedResolvers = indexVerifiedResolvers(
+      resolversRes.data as VerifiedResolverRow[] | null,
+    );
 
     const railMetadata: Record<string, RailMetadata> = {};
     for (const row of (metadataRes.data ?? []) as RailMetadataRow[]) {
@@ -191,24 +209,20 @@ export async function readSingleRailEnrichment(
     const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
       client
         .from("verified_resolvers")
-        .select("pubkey, network, display_name, role, x_handle, avatar_url, is_active")
+        .select(VERIFIED_RESOLVER_COLUMNS)
         .eq("network", network)
         .eq("is_active", true)
         .retry(false),
       client
         .from("rail_metadata")
-        .select(
-          "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
-        )
+        .select(RAIL_METADATA_COLUMNS)
         .eq("network", network)
         .eq("bet_vault_pda", pda)
         .maybeSingle()
         .retry(false),
       client
         .from("odds_snapshots")
-        .select(
-          "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature",
-        )
+        .select(ODDS_SNAPSHOT_COLUMNS)
         .eq("network", network)
         .eq("bet_vault_pda", pda)
         .order("captured_at", { ascending: true })
@@ -220,11 +234,9 @@ export async function readSingleRailEnrichment(
       return createEmptySingleRailEnrichment(network, pda, true);
     }
 
-    const verifiedResolvers: Record<string, VerifiedResolver> = {};
-    for (const row of (resolversRes.data ?? []) as VerifiedResolverRow[]) {
-      verifiedResolvers[row.pubkey] = mapVerifiedResolver(row);
-    }
-
+    const verifiedResolvers = indexVerifiedResolvers(
+      resolversRes.data as VerifiedResolverRow[] | null,
+    );
     const metadataRow = metadataRes.data as RailMetadataRow | null;
     const railMetadata = metadataRow ? mapRailMetadata(metadataRow) : null;
     const oddsSnapshots = ((snapshotsRes.data ?? []) as OddsSnapshotRow[]).map(mapOddsSnapshot);
