@@ -3,251 +3,487 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RailBird — Bet on the match you're watching</title>
-  <meta name="description" content="RailBird turns any pool or snooker match into a Solana prediction market. Create a challenge, share a link, let the rail trade the odds. Built on the pm-AMM." />
-  <meta name="theme-color" content="#0b3d2e" />
-  <meta property="og:title" content="RailBird — Bet on the match you're watching" />
-  <meta property="og:description" content="Pool & snooker prediction markets on Solana, powered by the pm-AMM. Building in public." />
+  <title>RailBird — Live Prediction Markets for Global Cue Sports</title>
+  <meta name="description" content="RailBird turns any pool, snooker, Blackball, Heyball, or carom match across Africa, Europe, the Americas, and Asia into a live, escrowed prediction market on Solana powered by the pm-AMM." />
+  <meta name="theme-color" content="#08291e" />
+  <meta property="og:title" content="RailBird — Live Prediction Markets for Global Cue Sports" />
+  <meta property="og:description" content="Bring the rail on-chain. Transparent odds, Solana escrow, and live trading for pool, snooker, Blackball, and Heyball worldwide." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23111'/%3E%3Ccircle cx='50' cy='50' r='22' fill='%23fff'/%3E%3Ctext x='50' y='60' font-size='28' font-weight='700' text-anchor='middle' fill='%23111' font-family='Arial'%3E8%3C/text%3E%3C/svg%3E" />
-  <style>
-    :root{
-      --felt:#0b3d2e; --felt-2:#0f5240; --felt-dark:#07261c;
-      --chalk:#f4f1e8; --muted:#a9c2b6; --gold:#f2c230; --red:#e5484d; --blue:#4c8dff;
-      --card:#0e4a38; --line:rgba(244,241,232,.14);
-      --radius:18px;
-      --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;font-family:var(--font);background:var(--felt-dark);color:var(--chalk);line-height:1.6;-webkit-font-smoothing:antialiased}
-    a{color:inherit}
-    .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
-    section{padding:84px 0}
-    h1,h2,h3{line-height:1.12;margin:0 0 14px;letter-spacing:-.02em}
-    h1{font-size:clamp(2.3rem,6vw,4.2rem);font-weight:800}
-    h2{font-size:clamp(1.7rem,3.8vw,2.5rem);font-weight:800}
-    h3{font-size:1.15rem;font-weight:700}
-    p{margin:0 0 14px;color:#d6e3db}
-    .eyebrow{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
-    .muted{color:var(--muted)}
-    .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:2px solid transparent;cursor:pointer;font-size:1rem;transition:transform .15s,background .15s}
-    .btn:hover{transform:translateY(-2px)}
-    .btn-primary{background:var(--gold);color:#1b1500}
-    .btn-ghost{border-color:var(--line);color:var(--chalk);background:transparent}
-    .btn-ghost:hover{background:rgba(255,255,255,.06)}
-    .btn[aria-disabled="true"]{opacity:.55;pointer-events:none}
-    :focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
-
-    /* nav */
-    header{position:sticky;top:0;z-index:20;background:rgba(7,38,28,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-    .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
-    .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;text-decoration:none}
-    .ball{width:26px;height:26px;border-radius:50%;background:#111;position:relative;display:inline-block}
-    .ball::after{content:"8";position:absolute;inset:6px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.6rem;font-weight:800;color:#111}
-    .nav a.link{font-size:.95rem;color:var(--muted);text-decoration:none;margin-left:22px}
-    .nav a.link:hover{color:var(--chalk)}
-    @media(max-width:700px){.nav .hide-sm{display:none}}
-
-    /* hero */
-    .hero{background:radial-gradient(1200px 520px at 75% -10%,var(--felt-2),transparent 70%),var(--felt-dark);padding-top:70px}
-    .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:44px;align-items:center}
-    @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
-    .hero p.lead{font-size:1.2rem;max-width:34ch;color:#e3eee8}
-    .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-    .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-    .badge{font-size:.78rem;padding:5px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
-
-    /* challenge card */
-    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-    .preview-tag{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:10px}
-    .vs{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.3rem;margin:6px 0 2px}
-    .vs small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
-    .meta{font-size:.85rem;color:var(--muted);margin-bottom:16px}
-    .bar{height:16px;border-radius:99px;background:var(--blue);overflow:hidden;display:flex}
-    .bar > i{display:block;background:var(--red);height:100%;transition:width .45s ease}
-    .odds{display:flex;justify-content:space-between;font-weight:700;margin:8px 0 16px}
-    .bets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .bet{padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--chalk);font:inherit;font-weight:700;cursor:pointer}
-    .bet:hover{background:rgba(255,255,255,.08)}
-    .pot{margin-top:14px;font-size:.88rem;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
-    .note{font-size:.76rem;color:var(--muted);margin-top:10px}
-
-    /* sections */
-    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    @media(max-width:860px){.grid-3{grid-template-columns:1fr}}
-    .step{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-    .num{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#1b1500;font-weight:800;display:grid;place-items:center;margin-bottom:12px}
-    .alt{background:var(--felt)}
-    .two{display:grid;grid-template-columns:1fr 1fr;gap:34px}
-    @media(max-width:860px){.two{grid-template-columns:1fr}}
-    .pain{list-style:none;padding:0;margin:0}
-    .pain li{margin-bottom:10px;color:#d6e3db}
-    table{width:100%;border-collapse:collapse;font-size:.92rem;background:rgba(0,0,0,.18)}
-    th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-    th{color:var(--gold);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
-    tr.win td{background:rgba(242,194,48,.1);font-weight:600}
-    .tablewrap{overflow-x:auto;margin-top:18px;border-radius:var(--radius)}
-    .log{list-style:none;padding:0;margin:0}
-    .log li{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
-    .pill{font-size:.7rem;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap;margin-top:3px}
-    .done{background:#1f7a4d;color:#e8fff3}
-    .doing{background:var(--gold);color:#1b1500}
-    .todo{background:rgba(255,255,255,.12);color:var(--muted)}
-    .warn{border:1px solid rgba(242,194,48,.5);background:rgba(242,194,48,.08);border-radius:var(--radius);padding:18px;font-size:.92rem}
-    .warn ul{margin:10px 0 0;padding-left:20px}
-    footer{padding:40px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
-    footer a{color:var(--chalk)}
-    @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+
 <header>
   <div class="wrap nav">
-    <a class="logo" href="#top" aria-label="RailBird home"><span class="ball" aria-hidden="true"></span>RailBird</a>
-    <nav aria-label="Primary">
-      <a class="link hide-sm" href="#how">How it works</a>
+    <a class="logo" href="#top" aria-label="RailBird home">
+      <span class="ball" aria-hidden="true"></span>RailBird
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="link hide-sm" href="#scale">Global Scale</a>
+      <a class="link hide-sm" href="#world">Worldwide</a>
+      <a class="link hide-sm" href="#disciplines">Disciplines</a>
+      <a class="link hide-sm" href="#how">How It Works</a>
       <a class="link hide-sm" href="#why">Why pm-AMM</a>
-      <a class="link hide-sm" href="#log">Build log</a>
-      <a class="btn btn-primary" style="margin-left:22px;padding:9px 16px" data-link="x" href="#log">Follow the build</a>
+      <a class="link hide-sm" href="#safety">Safety</a>
+      <a class="btn btn-primary" style="padding:9px 17px;font-size:.88rem" data-link="demo" href="#how" aria-disabled="true">Launch App · Soon</a>
     </nav>
   </div>
 </header>
 
 <main id="top">
+  <!-- HERO -->
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow">Pool &amp; snooker · Solana · Building in public</span>
-        <h1>Bet on the match you're watching.</h1>
-        <p class="lead">RailBird turns any pool or snooker match into a live prediction market. Create a challenge, share the link, and let the rail trade the odds.</p>
+        <span class="eyebrow">Global Cue Sports Prediction Markets · Solana</span>
+        <h1>Bring the rail on-chain.</h1>
+        <p class="lead">From UK snooker finals and US action rooms to African Blackball halls and Manila money matches, RailBird turns any cue sports match into a live, escrowed prediction market in seconds.</p>
         <div class="cta">
-          <a class="btn btn-primary" data-link="x" href="#log">Follow the build on X</a>
-          <a class="btn btn-ghost" data-link="demo" href="#how" aria-disabled="true">Try the demo · soon</a>
+          <a class="btn btn-primary" data-link="demo" href="#how" aria-disabled="true">Launch App · Soon</a>
+          <a class="btn btn-ghost" href="#world">Explore the Global Market</a>
         </div>
         <div class="badges">
-          <span class="badge">Built on the pm-AMM</span>
-          <span class="badge">Practice on devnet · tiny stakes on mainnet</span>
-          <span class="badge">Solana hackathon entry</span>
+          <span class="badge">Powered by Predict pm-AMM</span>
+          <span class="badge">Practice on Devnet · Live USDC on Mainnet</span>
+          <span class="badge">Zero House · On-Chain Escrow</span>
         </div>
       </div>
 
-      <div class="card" aria-label="Challenge preview">
-        <div class="preview-tag"><span>Concept preview</span><span>9-ball · race to 7</span></div>
+      <!-- INTERACTIVE 4-CONTINENT MATCH TERMINAL -->
+      <div class="terminal" aria-label="Interactive Bet Vault and pm-AMM preview">
+        <div class="preset-tabs" role="tablist" aria-label="Global sample match presets">
+          <button class="preset-tab active" type="button" data-preset="africa">🌍 Africa</button>
+          <button class="preset-tab" type="button" data-preset="europe">🇪🇺 Europe</button>
+          <button class="preset-tab" type="button" data-preset="americas">🌎 Americas</button>
+          <button class="preset-tab" type="button" data-preset="asia">🌏 Asia</button>
+        </div>
+
+        <div class="preview-tag">
+          <span class="live-dot">Interactive Preview</span>
+          <span id="matchMetaLabel">Blackball · Race to 7 · Lagos / Kampala</span>
+        </div>
+
         <div class="vs">
-          <span>Ade<small>Backers: <b id="aBackers">3</b></small></span>
-          <span style="color:var(--muted);font-size:.9rem">vs</span>
-          <span style="text-align:right">Tunde<small>Backers: <b id="tBackers">2</b></small></span>
+          <div>
+            <span id="nameA">Ade</span>
+            <small>Backers: <b id="aBackers" class="tnum">5</b></small>
+          </div>
+          <span class="mid-vs">vs</span>
+          <div class="side-right">
+            <span id="nameB">Tunde</span>
+            <small>Backers: <b id="bBackers" class="tnum">3</b></small>
+          </div>
         </div>
-        <div class="meta">Resolver: <b>Chidi (referee)</b> · Closes when the match ends</div>
-        <div class="bar" role="img" aria-label="Win probability bar"><i id="bar" style="width:70%"></i></div>
-        <div class="odds"><span id="oddsA">Ade 70%</span><span id="oddsT">Tunde 30%</span></div>
+
+        <div class="meta">Resolver: <b id="resolverName">Chidi (Hall Referee)</b> · Permissionless void fallback</div>
+
+        <div class="bar" role="img" aria-label="Implied win probability bar"><i id="bar" style="width:70%"></i></div>
+        <div class="odds mono">
+          <span class="odds-a" id="oddsA">Ade 70%</span>
+          <span class="odds-b" id="oddsB">Tunde 30%</span>
+        </div>
+
+        <div class="stake-row">
+          <span>Choose mock stake:</span>
+          <div class="stake-pills">
+            <button class="stake-pill active" type="button" data-stake="5">$5</button>
+            <button class="stake-pill" type="button" data-stake="25">$25</button>
+            <button class="stake-pill" type="button" data-stake="100">$100</button>
+          </div>
+        </div>
+
         <div class="bets">
-          <button class="bet" id="backA" type="button">Back Ade · $5</button>
-          <button class="bet" id="backT" type="button">Back Tunde · $5</button>
+          <button class="bet" id="backA" type="button">
+            <span id="btnLabelA">Back Ade · $5</span>
+            <small id="btnSubA">Est. payout ≈ $7.00</small>
+          </button>
+          <button class="bet" id="backB" type="button">
+            <span id="btnLabelB">Back Tunde · $5</span>
+            <small id="btnSubB">Est. payout ≈ $15.00</small>
+          </button>
         </div>
-        <div class="pot"><span>Pot: <b id="pot">$100</b></span><span id="payout">A $5 bet on Ade pays ≈ $—</span></div>
-        <p class="note">Try it. Odds follow the stakes. Simplified: the real app also lets outsiders trade on the AMM.</p>
+
+        <div class="pot mono">
+          <span>Vault Pot: <b id="pot" style="color:var(--chalk)">$100</b></span>
+          <span id="ammSeed">$25 seeded to pm-AMM</span>
+          <button class="reset-btn" id="resetDemo" type="button">Reset</button>
+        </div>
+        <p class="note">Switch continents above and click either player. Stakes set opening odds via the Bet Vault, while a slice automatically seeds the pm-AMM so spectators can trade live mid-match.</p>
       </div>
     </div>
   </section>
 
-  <section id="problem">
-    <div class="wrap two">
-      <div>
-        <span class="eyebrow">The problem</span>
-        <h2>The best pool action never reaches a sportsbook.</h2>
-        <p>Pro snooker has bookmakers. The money match at your local hall, the stream with 2,000 people sweating the rack, the group chat arguing over who's better? That's all handshake bets, cash, and "I'll send it after."</p>
-      </div>
-      <ul class="pain">
-        <li>❌ No odds. Everyone just says "I'll take him."</li>
-        <li>❌ No escrow. Losers go quiet, winners chase.</li>
-        <li>❌ No way for the crowd to join in.</li>
-        <li>❌ Bookmakers skip anything outside the big tours.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="how" class="alt">
+  <!-- OPTIONAL ON-CHAIN TRACTION STRIP (stays hidden until STATS is populated) -->
+  <section id="traction" style="padding:26px 0" hidden>
     <div class="wrap">
-      <span class="eyebrow">How it works</span>
-      <h2>Three taps from "I bet you" to a live market.</h2>
-      <div class="grid-3" style="margin-top:26px">
-        <div class="step"><div class="num">1</div><h3>Create a challenge</h3><p>Pick the players, the game and the race length. Name a resolver. Put in your stake. That's the whole setup.</p></div>
-        <div class="step"><div class="num">2</div><h3>Share the link</h3><p>Send a link or QR code to your group chat or your stream. Anyone can open it and back a side in one tap, no wallet install needed.</p></div>
-        <div class="step"><div class="num">3</div><h3>The rail trades, winners claim</h3><p>Stakes set the odds. A slice of the pot becomes a live market so the rail can trade. When the match ends, the resolver settles and winners claim.</p></div>
+      <div class="metrics-strip tnum">
+        <div><strong id="mUsers">—</strong><span>Unique Wallets</span></div>
+        <div><strong id="mVolume">—</strong><span>On-Chain Volume</span></div>
+        <div><strong id="mTrades">—</strong><span>Total Trades</span></div>
+        <div><strong id="mMarkets">—</strong><span>Matches Settled</span></div>
       </div>
     </div>
   </section>
 
-  <section id="why">
+  <div class="rail-divider" aria-hidden="true">◆ &nbsp;&nbsp; ◆ &nbsp;&nbsp; ◆</div>
+
+  <!-- GLOBAL MARKET SCALE -->
+  <section id="scale" class="alt">
+    <div class="wrap">
+      <span class="eyebrow">Global Scale</span>
+      <h2>One of the world's largest participation sports — with almost zero open markets.</h2>
+      <p class="lead-sub">Across Europe, the Americas, Africa, and Asia, hundreds of millions of people play and watch cue sports every year. Yet traditional sportsbooks only cover a sliver of televised finals.</p>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div>
+            <div class="stat-num tnum">500M+</div>
+            <div class="stat-label">Global Snooker Broadcast Reach</div>
+            <p class="stat-desc">Cumulative audience across 120+ countries and 64,000+ linear TV hours — with single UK majors topping 14M+ viewers and 118M+ BBC hours.</p>
+          </div>
+          <div class="stat-src">Sources: World Snooker Tour (WST) &amp; BBC</div>
+        </div>
+
+        <div class="stat-card">
+          <div>
+            <div class="stat-num tnum">135</div>
+            <div class="stat-label">National Federations Worldwide</div>
+            <p class="stat-desc">Spanning five continents under WCBS — including 35+ European bodies (EPBF), 19+ African federations (AAPA), and Nineball World Tour broadcasts in 130+ countries.</p>
+          </div>
+          <div class="stat-src">Sources: WCBS, EPBF, AAPA &amp; Matchroom</div>
+        </div>
+
+        <div class="stat-card">
+          <div>
+            <div class="stat-num tnum">250K+</div>
+            <div class="stat-label">Weekly Players in One US League</div>
+            <p class="stat-desc">Nearly 250,000 APA members play weekly across 13,000+ North American halls and bars — within a US recreational pool base of tens of millions.</p>
+          </div>
+          <div class="stat-src">Sources: APA &amp; SFIA Participation Data</div>
+        </div>
+
+        <div class="stat-card">
+          <div>
+            <div class="stat-num tnum">210M+</div>
+            <div class="stat-label">Cue Sports Hobbyists in China</div>
+            <p class="stat-desc">Part of a ¥87B+ RMB (~$12B+ USD) domestic billiard market with 1M+ Heyball tables, alongside explosive pool culture across Southeast Asia.</p>
+          </div>
+          <div class="stat-src">Sources: iiMedia Research &amp; WPA</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIX REGIONS WORLDWIDE SPOTLIGHT -->
+  <section id="world">
+    <div class="wrap">
+      <span class="eyebrow">Six Regions · One Underserved Rail</span>
+      <h2>Every continent has a deep cue culture — and record capital is pouring in.</h2>
+      <p class="lead-sub">From Blackball rivalries in Kampala and UK pub leagues to US action rooms, Brazilian <i>Sinuca</i>, Manila money matches, and $1M+ championships in Saudi Arabia, cue sports is global and accelerating — yet everyday match action still runs off-book.</p>
+
+      <div class="region-grid">
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🌍</span> Africa</div>
+              <span class="region-tag">Blackball &amp; Grassroots</span>
+            </div>
+            <p style="margin-top:12px">The <b>All Africa Pool Association (AAPA)</b> unites <b>19+ national federations</b> — led by South Africa (home to the global WPA HQ), Uganda's dominant <i>Pool Cranes</i>, Kenya, Nigeria (CSAN), Zambia, Zimbabwe, and Egypt. Nightly hall challenges and Blackball rivalries run entirely without sportsbook coverage.</p>
+          </div>
+          <div class="region-stat">19+ AAPA nations · WPA HQ in South Africa · Huge Blackball hall culture</div>
+        </article>
+
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🇪🇺</span> Europe</div>
+              <span class="region-tag">Snooker &amp; Pub Pool</span>
+            </div>
+            <p style="margin-top:12px">Home to snooker's Triple Crown (<b>UK Championship: 14M+ viewers</b>; <b>Crucible: 118M+ BBC hours</b>), <b>35+ EPBF national federations</b> on the Euro Tour, and tens of thousands of UK pubs and county leagues driving English 8-ball and <b>Ultimate Pool</b>.</p>
+          </div>
+          <div class="region-stat">35+ EPBF nations · 118M+ Crucible BBC hours · UK pub leagues</div>
+        </article>
+
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🇺🇸</span> North America</div>
+              <span class="region-tag">Leagues &amp; Action Rooms</span>
+            </div>
+            <p style="margin-top:12px">Tens of millions of US recreational players (SFIA), anchored by the <b>APA (~250K weekly members across 13,000+ venues</b> and a Guinness-record <b>14,000-player</b> Vegas championship) alongside legendary money-match gatherings like the <b>Derby City Classic</b>.</p>
+          </div>
+          <div class="region-stat">250K+ APA players · 13,000+ venues · Derby City Classic action</div>
+        </article>
+
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🌎</span> Latin America</div>
+              <span class="region-tag">Sinuca &amp; 3-Cushion</span>
+            </div>
+            <p style="margin-top:12px"><b>Brazil</b> boasts an enormous grassroots <i>Sinuca Brasileira</i> scene with viral YouTube money-match livestreams, while <b>Colombia, Mexico, Ecuador, and Argentina</b> produce world-class <b>3-cushion carom</b> and pool talent with dedicated national circuits.</p>
+          </div>
+          <div class="region-stat">Brazil Sinuca streams · World-class LatAm 3-cushion carom &amp; pool</div>
+        </article>
+
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🌏</span> East &amp; SE Asia</div>
+              <span class="region-tag">$12B+ Scale &amp; Action</span>
+            </div>
+            <p style="margin-top:12px"><b>China</b> counts <b>210M+ hobbyists</b>, a <b>¥87B+ (~$12B+)</b> industry, and <b>1M+ Heyball tables</b>. The <b>Philippines</b> leads 9/10-ball money games and Manila's Reyes Cup; <b>Vietnam's Hanoi Open</b> packs 3,000-seat arenas; and <b>Indonesia</b> streams major opens to millions on mobile.</p>
+          </div>
+          <div class="region-stat">210M+ China players · Manila 10-ball rails · 3,000-seat Hanoi arenas</div>
+        </article>
+
+        <article class="region-card">
+          <div>
+            <div class="region-head">
+              <div class="region-title"><span>🏜️</span> Middle East &amp; Oceania</div>
+              <span class="region-tag">Record Capital &amp; Heritage</span>
+            </div>
+            <p style="margin-top:12px"><b>Saudi Arabia</b> is injecting historic capital — hosting the <b>£2.3M Snooker Masters</b> (£500K winner's prize) and the <b>$1M World Pool Championship</b> in Jeddah (richest 9-ball event ever). Across <b>Australia &amp; New Zealand</b>, AEBF state leagues, chartered clubs, and OBSF sustain deep 8-ball and snooker traditions.</p>
+          </div>
+          <div class="region-stat">$1M Jeddah World Pool · £2.3M Riyadh Snooker · Aus/NZ club leagues</div>
+        </article>
+      </div>
+
+      <div class="gap-box">
+        <div>
+          <span class="eyebrow" style="margin-bottom:8px">The Shared Global Bottleneck</span>
+          <h3 style="font-size:1.38rem;margin-bottom:10px">Global passion. Underground rails. Zero open infrastructure.</h3>
+          <p style="margin-bottom:0">Outside a few top televised tournaments, sportsbooks ignore 99% of cue sports matches worldwide. From Lagos to London, Louisville to Manila, match action still suffers from the exact same four problems:</p>
+        </div>
+        <ul class="pain">
+          <li><span>❌</span><span><b>Handshake &amp; cash risk</b> — winners chase payouts when someone walks out after a loss.</span></li>
+          <li><span>❌</span><span><b>Static side bets</b> — no dynamic odds when a match swings from 5–2 to hill–hill.</span></li>
+          <li><span>❌</span><span><b>Locked-out remote fans</b> — thousands watching YouTube or Facebook streams can't join safely.</span></li>
+          <li><span>❌</span><span><b>No long-tail coverage</b> — bookmakers won't price local halls, regional opens, or league nights.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVERY DISCIPLINE SUPPORTED -->
+  <section id="disciplines" class="alt">
+    <div class="wrap">
+      <span class="eyebrow">Universal Match Format</span>
+      <h2>Every discipline. Every race length. One protocol.</h2>
+      <p class="lead-sub">Because RailBird prices any head-to-head race-to-N or best-of-N format, it works identically whether players are breaking on a 7-foot pub table or a 12-foot snooker baize.</p>
+
+      <div class="disc-grid">
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">8-Ball &amp; Blackball</span>
+            <span class="disc-region">Africa · UK · US</span>
+          </div>
+          <p>The global grassroots king — from AAPA championships across Africa and UK Ultimate Pool to 13,000+ APA league venues.</p>
+        </div>
+
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">9-Ball &amp; 10-Ball</span>
+            <span class="disc-region">Asia · Europe · US</span>
+          </div>
+          <p>Fast rotation pool powering Manila money matches, the Hanoi Open, the Mosconi Cup, and World Nineball Tour majors.</p>
+        </div>
+
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">Snooker</span>
+            <span class="disc-region">UK · Europe · China</span>
+          </div>
+          <p>Long multi-session frame battles like the UK Championship and World Championship — ideal drifting score processes for pm-AMM.</p>
+        </div>
+
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">Heyball (Chinese 8-Ball)</span>
+            <span class="disc-region">China · Global</span>
+          </div>
+          <p>Tight snooker-cut pockets with numbered balls — over 1 million tables in China and expanding rapidly across Africa and Europe.</p>
+        </div>
+
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">One-Pocket &amp; Bank Pool</span>
+            <span class="disc-region">North America</span>
+          </div>
+          <p>Deep tactical action games featured at the Derby City Classic and classic late-night American pool rooms.</p>
+        </div>
+
+        <div class="disc-card">
+          <div class="disc-top">
+            <span class="disc-name">3-Cushion Carom</span>
+            <span class="disc-region">LatAm · Europe · Asia</span>
+          </div>
+          <p>Pocketless precision billiards with huge followings across Colombia, Mexico, Belgium, South Korea, and Vietnam.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="wrap">
+      <span class="eyebrow">Product Architecture</span>
+      <h2>From a match challenge to a live global market in 30 seconds.</h2>
+      <p class="lead-sub">No order book to bootstrap. No middleman holding funds. Every RailBird match runs directly on Solana's open-source pm-AMM Bet Vault.</p>
+
+      <div class="grid-3" style="margin-top:30px">
+        <div class="step">
+          <div class="num">1</div>
+          <h3>Create &amp; Stake the Match</h3>
+          <p>Set the players, discipline, race length, and named referee/resolver. Opening stakes lock in Solana escrow and establish fair starting odds automatically.</p>
+        </div>
+        <div class="step">
+          <div class="num">2</div>
+          <h3>Share the Rail Anywhere</h3>
+          <p>Send one match link to WhatsApp, Telegram, or Messenger — or pin a QR code on a livestream. Newcomers can test in one tap on devnet, or trade real USDC on Solana mainnet.</p>
+        </div>
+        <div class="step">
+          <div class="num">3</div>
+          <h3>Crowd Trades, Instant Settlement</h3>
+          <p>A portion of the pot seeds a live pm-AMM pool so spectators can buy or exit positions as frames swing. When the final ball drops, the resolver settles and winners claim directly from escrow.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY PM-AMM -->
+  <section id="why" class="alt">
     <div class="wrap">
       <span class="eyebrow">Why the pm-AMM</span>
-      <h2>A match is a score that drifts. That's what the pm-AMM was built for.</h2>
-      <p style="max-width:70ch">A pool race or snooker match ends when the frame difference finishes above zero. That's a score moving in steps over time, the exact setup the pm-AMM, designed by Paradigm's researchers, is built to price. It keeps liquidity-provider losses predictable, so a tiny market on a match nobody has heard of can still be seeded safely.</p>
+      <h2>A cue sports match is a drifting score. The pm-AMM was engineered for it.</h2>
+
+      <div class="two" style="margin-top:20px">
+        <div>
+          <p>Unlike a sudden one-shot event, a Race-to-11 pool match or Best-of-19 snooker final unfolds frame by frame over hours. The match winner is simply whether the <b>frame differential finishes above zero</b> — a textbook score process.</p>
+          <p>Standard AMMs break on expiring outcome tokens because liquidity providers get picked off near settlement. Paradigm's <b>pm-AMM</b> concentrates liquidity around 50% and withdraws it smoothly toward expiry, keeping LP loss bounded and predictable.</p>
+          <p style="margin-bottom:0">Paired with the <b>Bet Vault</b>, early stakes seed the AMM automatically — making a $20 local hall challenge in Lagos, a pub final in Manchester, or a $500 Manila stream match immediately tradable without professional market makers.</p>
+        </div>
+
+        <div class="drift-card" aria-label="Score drift illustration">
+          <div class="preview-tag" style="margin-bottom:4px">
+            <span>Frame Differential Over Time</span>
+            <span class="mono" style="color:var(--gold)">Race to 11 · Score Process</span>
+          </div>
+          <svg viewBox="0 0 420 155" role="img" aria-label="Line chart showing a match score drifting across racks from 50 percent to 100 percent">
+            <line x1="20" y1="78" x2="405" y2="78" stroke="rgba(245,242,234,0.22)" stroke-dasharray="4 4" />
+            <text x="20" y="71" fill="#98b4a6" font-size="10" font-family="JetBrains Mono, monospace">50% (Tied)</text>
+            <text x="20" y="20" fill="#ff8e92" font-size="10" font-family="JetBrains Mono, monospace">100% Player A Wins</text>
+            <text x="20" y="146" fill="#8cb6ff" font-size="10" font-family="JetBrains Mono, monospace">0% Player B Wins</text>
+            <rect x="20" y="48" width="385" height="60" fill="rgba(240,192,64,0.06)" rx="6" />
+            <text x="260" y="61" fill="#f0c040" font-size="9.5" font-family="JetBrains Mono, monospace">Peak pm-AMM liquidity zone</text>
+            <polyline fill="none" stroke="#f0c040" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"
+              points="24,78 58,64 92,84 126,96 160,72 194,58 228,69 262,48 296,55 330,36 364,26 398,18" />
+            <circle cx="398" cy="18" r="4.5" fill="#f0c040" />
+          </svg>
+          <p class="drift-caption">pm-AMM focuses liquidity where uncertainty is highest (~50%) and tapers toward expiry — bounding LP risk on small, long-tail matches.</p>
+        </div>
+      </div>
+
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Approach</th><th>Fit for small pool matches</th></tr></thead>
+          <thead>
+            <tr>
+              <th>Market Architecture</th>
+              <th>Fit for Global &amp; Grassroots Cue Sports</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td>Order book</td><td>Needs market makers. None show up for a Tuesday-night race to 7.</td></tr>
-            <tr><td>Constant-product AMM</td><td>Built for ordinary assets. LPs bleed and are almost sure to lose it all at expiry.</td></tr>
-            <tr><td>LMSR</td><td>Liquidity badly matched to outcome tokens near 50% and near the deadline.</td></tr>
-            <tr><td>Pure parimutuel pot</td><td>No trading once bets are in. The crowd can't react mid-match.</td></tr>
-            <tr class="win"><td>pm-AMM + bet vault</td><td>Stakes set opening odds, part of the pot seeds a live market, and LP loss is bounded. Open to the rail from the first bet.</td></tr>
+            <tr>
+              <td>Order Book</td>
+              <td>Depends on active market makers quoting both sides. Dead on arrival for a hall match, league night, or regional stream.</td>
+            </tr>
+            <tr>
+              <td>Constant-Product AMM (xy=k)</td>
+              <td>Built for perpetual spot tokens. LPs suffer severe loss-versus-rebalancing and lose nearly everything at match expiry.</td>
+            </tr>
+            <tr>
+              <td>LMSR</td>
+              <td>Static liquidity curve poorly matched to binary volatility near 50% and near final rack settlement.</td>
+            </tr>
+            <tr>
+              <td>Parimutuel / Cash Pot</td>
+              <td>No live exit or mid-match trading once the break happens. Spectators can't react to momentum shifts.</td>
+            </tr>
+            <tr class="win">
+              <td>pm-AMM + Bet Vault (RailBird)</td>
+              <td>Opening stakes set initial odds, a slice seeds a live AMM automatically, and LP loss stays bounded. Works for $20 hall matches and major finals alike.</td>
+            </tr>
           </tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <section class="alt">
+  <!-- DISTRIBUTION / BUILT FOR -->
+  <section id="audience">
     <div class="wrap">
-      <span class="eyebrow">Built for</span>
-      <h2>Everyone around the table.</h2>
-      <div class="grid-3" style="margin-top:26px">
-        <div class="step"><h3>🎱 Players</h3><p>Turn trash talk into a clean, escrowed side bet with real odds.</p></div>
-        <div class="step"><h3>📺 Streamers</h3><p>Drop a live odds overlay and a QR code on stream. Viewers back the next match in one tap. <span class="muted">(planned)</span></p></div>
-        <div class="step"><h3>🏠 Pool halls</h3><p>Let a hall's regulars rail a big game without anyone holding the cash.</p></div>
+      <span class="eyebrow">Distribution</span>
+      <h2>Built for the table, the stream, and the rail.</h2>
+      <div class="grid-3" style="margin-top:28px">
+        <div class="step">
+          <h3>🎱 Money-Match Players &amp; Backers</h3>
+          <p>Replace cash envelopes and group-chat IOUs with transparent odds and trustless Solana escrow. Everyone sees the pot and resolver before the break.</p>
+        </div>
+
+        <div class="step">
+          <h3>📺 Pool Streamers <span class="tag-pill">OBS Overlay</span></h3>
+          <p>Drop a lightweight browser-source widget directly onto YouTube, Facebook Live, or Twitch so viewers sweat live odds and scan to trade mid-match.</p>
+          <div class="obs-mock" aria-label="Planned OBS stream overlay preview">
+            <div class="obs-top"><span>● LIVE STREAM OVERLAY</span><span>RACE TO 11</span></div>
+            <div class="obs-score"><span>SHANE 7</span><span class="muted">vs</span><span>5 FEDOR</span></div>
+            <div class="obs-bar"><i></i></div>
+            <div class="obs-foot"><span>62% / 38% · POT $640</span><span>[QR] RAILBIRD</span></div>
+          </div>
+        </div>
+
+        <div class="step">
+          <h3>🏠 Pool Halls, Leagues &amp; Majors</h3>
+          <p>Put a QR table tent on the feature table for APA/Blackball league nights, regional opens, or watch parties during the UK Championship and Hanoi Open.</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="trust">
+  <!-- TRUST & TRANSPARENCY -->
+  <section id="safety" class="alt">
     <div class="wrap two">
       <div>
-        <span class="eyebrow">Straight talk</span>
-        <h2>What it is, and what it isn't.</h2>
-        <p>RailBird is a hackathon build. You can practice on Solana <b>devnet</b> with play money, and live markets on <b>mainnet</b> use real USDC with small capped stakes. The pm-AMM program it uses has no external audit and its resolution is manual. Your resolver decides the outcome, and their name is shown on every challenge. Only stake what you're happy to lose.</p>
+        <span class="eyebrow">Trust &amp; Safeguards</span>
+        <h2>Transparent by design. Honest about risk.</h2>
+        <p>RailBird is built on the open-source <a href="https://predict-pm-amm.dev/" target="_blank" rel="noopener">pm-AMM program</a> on Solana. Anyone can test the full lifecycle risk-free in <b>Practice Mode</b> (devnet play money) or participate in <b>Live Mode</b> using real USDC with small capped stakes on mainnet.</p>
+        <p style="margin-bottom:0">We disclose protocol limitations clearly: the underlying pm-AMM smart contract is unaudited, and settlement relies on each match's named human resolver. Only stake what you are comfortable losing.</p>
       </div>
       <div class="warn">
-        <b>Built-in safety nets</b>
+        <b>Built-in protocol protections</b>
         <ul>
-          <li>The resolver is named up front on each challenge.</li>
-          <li>If the resolver never shows up, anyone can void the market after a grace period, and every bettor is refunded.</li>
-          <li>18+ only, with stakes capped small. Check your local laws before using live markets.</li>
+          <li><b>Named resolver up front:</b> Every match displays who settles the outcome before anyone commits funds.</li>
+          <li><b>Permissionless void &amp; refund:</b> If a resolver fails to settle within the grace period, anyone can void the vault on-chain so bettors can recover funds.</li>
+          <li><b>Responsible limits:</b> Live mainnet mode is designed for small capped stakes. 18+ only — check and follow your local laws before participating in real-money markets.</li>
         </ul>
       </div>
     </div>
   </section>
 
-  <section id="log" class="alt">
+  <!-- FINAL CTA -->
+  <section class="final-cta">
     <div class="wrap">
-      <span class="eyebrow">Build log</span>
-      <h2>Building this in public, one day at a time.</h2>
-      <p>Solo build for the Solana Perps &amp; Prediction Markets hackathon. Deadline is Dec 8, and the UK Championship final on Dec 6 is the big live test.</p>
-      <ul class="log">
-        <li><span class="pill done">DONE</span><div><b>Idea and scope.</b> Cue-sports markets on the pm-AMM bet vault.</div></li>
-        <li><span class="pill doing">NOW</span><div><b>Landing page and first devnet market.</b></div></li>
-        <li><span class="pill todo">NEXT</span><div><b>Challenge page, one-tap betting with burner wallets.</b></div></li>
-        <li><span class="pill todo">NEXT</span><div><b>Live odds, resolve and claim, refund flow.</b></div></li>
-        <li><span class="pill todo">NEXT</span><div><b>Public traction dashboard.</b> Users, trades, volume, all on-chain.</div></li>
-        <li><span class="pill todo">DEC 6</span><div><b>UK Championship final</b> live market test.</div></li>
-        <li><span class="pill todo">DEC 8</span><div><b>Submission.</b></div></li>
-      </ul>
+      <span class="eyebrow">Get on the Rail</span>
+      <h2>Every table deserves a live market.</h2>
+      <p>Try a free practice market on Solana devnet, inspect the open-source code, or follow RailBird for live tournament rails worldwide.</p>
       <div class="cta">
-        <a class="btn btn-primary" data-link="x" href="#log">Follow on X</a>
-        <a class="btn btn-ghost" data-link="repo" href="#log" aria-disabled="true">GitHub · soon</a>
+        <a class="btn btn-primary" data-link="demo" href="#top" aria-disabled="true">Launch App · Soon</a>
+        <a class="btn btn-ghost" data-link="x" href="#top" aria-disabled="true">Follow on X · Soon</a>
+        <a class="btn btn-ghost" data-link="repo" href="#top" aria-disabled="true">View GitHub · Soon</a>
       </div>
     </div>
   </section>
@@ -255,39 +491,18 @@
 
 <footer>
   <div class="wrap">
-    <p>🎱 RailBird · Built for the Solana Perps &amp; Prediction Markets hackathon · Powered by the <a href="https://predict-pm-amm.dev/" target="_blank" rel="noopener">pm-AMM by Predict</a>.</p>
-    <p>Experimental, unaudited software. Practice mode uses Solana devnet play money. Live mode uses real USDC on Solana mainnet. Not financial advice. Not a sportsbook. Check your local laws before betting on anything.</p>
+    <div class="foot-row">
+      <div>🎱 <b>RailBird</b> · Live prediction markets for global cue sports on Solana.</div>
+      <div class="foot-links">
+        <a href="https://predict-pm-amm.dev/" target="_blank" rel="noopener">Powered by pm-AMM</a>
+        <a data-link="repo" href="#top" aria-disabled="true">GitHub</a>
+        <a data-link="x" href="#top" aria-disabled="true">X / Twitter</a>
+      </div>
+    </div>
+    <p style="margin:0;color:var(--muted)">Experimental, unaudited software. Practice mode uses Solana devnet play money; Live mode uses real USDC on Solana mainnet. RailBird is not a sportsbook and provides no financial or legal advice. 18+ only; check your local laws before participating.</p>
   </div>
 </footer>
 
-<script>
-  // ---- EDIT THESE ONCE YOU HAVE THEM ----
-  const LINKS = {
-    x: "",      // e.g. "https://x.com/railbird_xyz"
-    demo: "",   // your deployed devnet app URL
-    repo: ""    // your GitHub repo URL
-  };
-  // ----------------------------------------
-  document.querySelectorAll("[data-link]").forEach(el => {
-    const url = LINKS[el.dataset.link];
-    if (url) { el.href = url; el.target = "_blank"; el.rel = "noopener"; el.removeAttribute("aria-disabled"); }
-  });
-
-  // Simplified odds demo. Price = side stake / total, as in the bet vault.
-  let a = 70, t = 30, aB = 3, tB = 2;
-  const $ = id => document.getElementById(id);
-  function render() {
-    const total = a + t, pa = Math.round(a / total * 100);
-    $("bar").style.width = pa + "%";
-    $("oddsA").textContent = "Ade " + pa + "%";
-    $("oddsT").textContent = "Tunde " + (100 - pa) + "%";
-    $("pot").textContent = "$" + total;
-    $("aBackers").textContent = aB; $("tBackers").textContent = tB;
-    $("payout").textContent = "A $5 bet on Ade pays ≈ $" + (5 / (a + 5) * (total + 5)).toFixed(2);
-  }
-  $("backA").onclick = () => { a += 5; aB++; render(); };
-  $("backT").onclick = () => { t += 5; tB++; render(); };
-  render();
-</script>
+<script src="./app.js" defer></script>
 </body>
 </html>
