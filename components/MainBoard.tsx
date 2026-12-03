@@ -8,11 +8,13 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
+import { Badge } from "@astryxdesign/core/Badge";
 import { Card } from "@astryxdesign/core/Card";
 import { Grid } from "@astryxdesign/core/Grid";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Selector } from "@astryxdesign/core/Selector";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { Table } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Spinner } from "@astryxdesign/core/Spinner";
@@ -22,12 +24,22 @@ import { useRailBird } from "./RailBirdProvider";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 import { DISCIPLINES, formatCountdown, formatShortKey } from "@/lib/match-format";
 import {
+  createEmptyBoardEnrichment,
+  fetchBoardEnrichment,
+  type BoardEnrichmentPayload,
+} from "@/lib/enrichment";
+import {
   fetchBoardRails,
   filterBoardRails,
   isDisciplineFilter,
+  isRailTier,
   isStatusFilterGroup,
+  mergeBoardEnrichment,
+  splitRailsByTier,
   type BoardRail,
   type DisciplineFilter,
+  type EnrichedBoardRail,
+  type RailTier,
   type StatusFilterGroup,
 } from "@/lib/rails-board";
 
@@ -51,6 +63,7 @@ interface BoardFetchState {
   network: NetworkId | null;
   nonce: number;
   rails: BoardRail[];
+  enrichment: BoardEnrichmentPayload | null;
   error: string | null;
 }
 
@@ -62,8 +75,10 @@ export function MainBoard() {
     network: null,
     nonce: -1,
     rails: [],
+    enrichment: null,
     error: null,
   });
+  const [activeTier, setActiveTier] = useState<RailTier>("verified");
   const [disciplineFilter, setDisciplineFilter] = useState<DisciplineFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilterGroup>("all");
 
@@ -72,15 +87,25 @@ export function MainBoard() {
     void (async () => {
       try {
         const client = createReadOnlyClient(network);
-        const data = await fetchBoardRails(client);
+        const [data, enrichment] = await Promise.all([
+          fetchBoardRails(client),
+          fetchBoardEnrichment(network),
+        ]);
         if (cancelled) return;
-        setBoardState({ network, nonce: refreshNonce, rails: data, error: null });
+        setBoardState({
+          network,
+          nonce: refreshNonce,
+          rails: data,
+          enrichment,
+          error: null,
+        });
       } catch (err) {
         if (cancelled) return;
         setBoardState({
           network,
           nonce: refreshNonce,
           rails: [],
+          enrichment: createEmptyBoardEnrichment(network, true),
           error: err instanceof Error ? err.message : "Failed to load Rails from Solana.",
         });
       }
@@ -92,36 +117,55 @@ export function MainBoard() {
   }, [network, refreshNonce]);
 
   const isLoading = boardState.network !== network || boardState.nonce !== refreshNonce;
-  const rails = useMemo(
+  const rawRails = useMemo(
     () => (boardState.network === network ? boardState.rails : []),
     [boardState.network, boardState.rails, network],
   );
+  const enrichment = useMemo(
+    () =>
+      boardState.network === network && boardState.enrichment
+        ? boardState.enrichment
+        : createEmptyBoardEnrichment(network, false),
+    [boardState.enrichment, boardState.network, network],
+  );
   const error = boardState.network === network ? boardState.error : null;
+
+  const enrichedRails = useMemo(
+    () => mergeBoardEnrichment(rawRails, enrichment),
+    [rawRails, enrichment],
+  );
+
+  const { verified: verifiedRails, community: communityRails } = useMemo(
+    () => splitRailsByTier(enrichedRails),
+    [enrichedRails],
+  );
+
+  const tierRails = activeTier === "verified" ? verifiedRails : communityRails;
 
   const filteredRails = useMemo(
     () =>
-      filterBoardRails(rails, {
+      filterBoardRails(tierRails, {
         discipline: disciplineFilter,
         statusGroup: statusFilter,
       }),
-    [rails, disciplineFilter, statusFilter],
+    [tierRails, disciplineFilter, statusFilter],
   );
 
   const stats = useMemo(() => {
-    const activeCount = rails.filter(
+    const activeCount = enrichedRails.filter(
       (r) =>
         r.status.key !== "settled" &&
         r.status.key !== "voided" &&
         r.status.key !== "refunding",
     ).length;
-    const liveCount = rails.filter((r) => r.status.key === "live-trading").length;
-    const totalPot = rails.reduce((sum, r) => sum + r.potUsdc, 0);
+    const liveCount = enrichedRails.filter((r) => r.status.key === "live-trading").length;
+    const totalPot = enrichedRails.reduce((sum, r) => sum + r.potUsdc, 0);
     return {
       activeCount,
       liveCount,
       totalPot,
     };
-  }, [rails]);
+  }, [enrichedRails]);
 
   const disciplineOptions = useMemo(
     () => [
@@ -136,14 +180,44 @@ export function MainBoard() {
       {
         key: "match",
         header: "Match",
-        renderCell: (rail: BoardRail) => (
+        renderCell: (rail: EnrichedBoardRail) => (
           <VStack gap={1}>
-            <Text weight="semibold">{rail.match.displayTitle}</Text>
+            <HStack gap={2} align="center" wrap="wrap">
+              <Text weight="semibold">{rail.match.displayTitle}</Text>
+              {rail.liveFrameScore ? (
+                <Token
+                  label={`Score ${rail.liveFrameScore}`}
+                  size="sm"
+                  color="blue"
+                />
+              ) : null}
+            </HStack>
             <HStack gap={2} align="center" wrap="wrap">
               <Token label={rail.match.discipline} size="sm" />
               <Text type="supporting" color="secondary">
-                {rail.match.race} · Resolver {formatShortKey(rail.resolver)}
+                {rail.match.race}
               </Text>
+              {rail.verifiedResolver ? (
+                <>
+                  <Token
+                    label={rail.verifiedResolver.role}
+                    size="sm"
+                    color="green"
+                  />
+                  <Text type="supporting" weight="medium">
+                    {rail.verifiedResolver.displayName}
+                  </Text>
+                  {rail.verifiedResolver.xHandle ? (
+                    <Text type="supporting" color="secondary">
+                      {rail.verifiedResolver.xHandle}
+                    </Text>
+                  ) : null}
+                </>
+              ) : (
+                <Text type="supporting" color="secondary">
+                  Unverified Resolver · {formatShortKey(rail.resolver)}
+                </Text>
+              )}
             </HStack>
           </VStack>
         ),
@@ -151,7 +225,7 @@ export function MainBoard() {
       {
         key: "status",
         header: "Status",
-        renderCell: (rail: BoardRail) => (
+        renderCell: (rail: EnrichedBoardRail) => (
           <Token
             label={rail.status.label}
             size="sm"
@@ -162,7 +236,7 @@ export function MainBoard() {
       {
         key: "odds",
         header: "Live Odds",
-        renderCell: (rail: BoardRail) => (
+        renderCell: (rail: EnrichedBoardRail) => (
           <VStack gap={1}>
             <HStack gap={2} justify="between" align="center">
               <Text type="supporting" weight="medium">
@@ -188,7 +262,7 @@ export function MainBoard() {
       {
         key: "pot",
         header: "Escrowed Pot",
-        renderCell: (rail: BoardRail) => (
+        renderCell: (rail: EnrichedBoardRail) => (
           <VStack gap={0.5}>
             <Text weight="medium">
               {formatUsdAmount(rail.potUsdc, networkConfig.usdcSymbol)}
@@ -202,7 +276,7 @@ export function MainBoard() {
       {
         key: "timer",
         header: "Window",
-        renderCell: (rail: BoardRail) => {
+        renderCell: (rail: EnrichedBoardRail) => {
           if (
             rail.status.key === "settled" ||
             rail.status.key === "voided" ||
@@ -297,6 +371,34 @@ export function MainBoard() {
               </Card>
             </Grid>
 
+            <TabList
+              role="tablist"
+              value={activeTier}
+              hasDivider
+              onChange={(val) => {
+                if (isRailTier(val)) setActiveTier(val);
+              }}
+            >
+              <Tab
+                value="verified"
+                label="Verified Rails"
+                endContent={<Badge label={verifiedRails.length} variant="success" />}
+              />
+              <Tab
+                value="community"
+                label="Community Rails"
+                endContent={<Badge label={communityRails.length} variant="neutral" />}
+              />
+            </TabList>
+
+            {activeTier === "community" ? (
+              <Banner
+                status="warning"
+                title="Community Rails — Verify Resolver Before Staking"
+                description="Permissionless Rails are settled by unverified Resolver keys. Verify who controls the Resolver key before placing an Opening Stake or Live Trade."
+              />
+            ) : null}
+
             <HStack gap={3} align="center" justify="between" wrap="wrap">
               <HStack gap={3} align="center" wrap="wrap">
                 <Selector
@@ -367,7 +469,7 @@ export function MainBoard() {
               />
             ) : null}
 
-            {isLoading && rails.length === 0 ? (
+            {isLoading && enrichedRails.length === 0 ? (
               <VStack gap={3} align="center">
                 <Spinner size="lg" label="Loading live Rails from Solana…" />
               </VStack>
@@ -383,12 +485,16 @@ export function MainBoard() {
                     title={
                       hasActiveFilters
                         ? "No Rails match these filters"
-                        : `No RailBird Rails found on ${networkConfig.clusterLabel}`
+                        : activeTier === "verified"
+                          ? `No Verified Rails found on ${networkConfig.clusterLabel}`
+                          : `No Community Rails found on ${networkConfig.clusterLabel}`
                     }
                     description={
                       hasActiveFilters
                         ? "Try clearing the discipline or lifecycle status filter."
-                        : "Switch networks or refresh once a Match Rail is created on-chain."
+                        : activeTier === "verified" && communityRails.length > 0
+                          ? `Verified watch-party and official Rails appear here. ${communityRails.length} permissionless Community ${communityRails.length === 1 ? "Rail is" : "Rails are"} live on Solana.`
+                          : "Switch networks or refresh once a Match Rail is created on-chain."
                     }
                     actions={
                       hasActiveFilters ? (
@@ -399,6 +505,12 @@ export function MainBoard() {
                             setDisciplineFilter("all");
                             setStatusFilter("all");
                           }}
+                        />
+                      ) : activeTier === "verified" && communityRails.length > 0 ? (
+                        <Button
+                          label={`View Community Rails (${communityRails.length})`}
+                          variant="secondary"
+                          onClick={() => setActiveTier("community")}
                         />
                       ) : (
                         <Button

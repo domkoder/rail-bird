@@ -1,0 +1,132 @@
+import type { NetworkId } from "./network-constants";
+
+export interface VerifiedResolver {
+  pubkey: string;
+  network: NetworkId;
+  displayName: string;
+  role: string;
+  xHandle: string | null;
+  avatarUrl: string | null;
+  isActive: boolean;
+}
+
+export interface RailMetadata {
+  betVaultPda: string;
+  network: NetworkId;
+  streamUrl: string | null;
+  venue: string | null;
+  scoreA: number | null;
+  scoreB: number | null;
+  raceTarget: number | null;
+  frameNote: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export type OddsSnapshotEventType = "launch" | "trade" | "resolve";
+
+export interface OddsSnapshot {
+  id: number;
+  betVaultPda: string;
+  network: NetworkId;
+  capturedAt: string;
+  probA: number;
+  potUsdc: number;
+  eventType: OddsSnapshotEventType;
+  tradeSide: string | null;
+  tradeAmountUsdc: number | null;
+  txSignature: string;
+}
+
+export interface BoardEnrichmentPayload {
+  network: NetworkId;
+  degraded: boolean;
+  verifiedResolvers: Record<string, VerifiedResolver>;
+  railMetadata: Record<string, RailMetadata>;
+  oddsSnapshots: Record<string, OddsSnapshot[]>;
+}
+
+export interface SingleRailEnrichmentPayload {
+  network: NetworkId;
+  pda: string;
+  degraded: boolean;
+  verifiedResolvers: Record<string, VerifiedResolver>;
+  railMetadata: RailMetadata | null;
+  oddsSnapshots: OddsSnapshot[];
+}
+
+export function createEmptyBoardEnrichment(
+  network: NetworkId,
+  degraded = false,
+): BoardEnrichmentPayload {
+  return {
+    network,
+    degraded,
+    verifiedResolvers: {},
+    railMetadata: {},
+    oddsSnapshots: {},
+  };
+}
+
+export function createEmptySingleRailEnrichment(
+  network: NetworkId,
+  pda: string,
+  degraded = false,
+): SingleRailEnrichmentPayload {
+  return {
+    network,
+    pda,
+    degraded,
+    verifiedResolvers: {},
+    railMetadata: null,
+    oddsSnapshots: [],
+  };
+}
+
+export function hasLiveFrameScore(
+  metadata: RailMetadata | null | undefined,
+): metadata is RailMetadata & { scoreA: number; scoreB: number } {
+  return (
+    metadata != null &&
+    typeof metadata.scoreA === "number" &&
+    typeof metadata.scoreB === "number" &&
+    Number.isFinite(metadata.scoreA) &&
+    Number.isFinite(metadata.scoreB) &&
+    metadata.scoreA >= 0 &&
+    metadata.scoreB >= 0
+  );
+}
+
+export function formatLiveFrameScore(
+  metadata: RailMetadata | null | undefined,
+): string | null {
+  if (!hasLiveFrameScore(metadata)) return null;
+  const base = `${metadata.scoreA}–${metadata.scoreB}`;
+  if (typeof metadata.raceTarget === "number" && metadata.raceTarget > 0) {
+    return `${base} (Race to ${metadata.raceTarget})`;
+  }
+  return base;
+}
+
+export async function fetchBoardEnrichment(
+  network: NetworkId,
+): Promise<BoardEnrichmentPayload> {
+  try {
+    const res = await fetch(`/api/rails/enrichment?network=${encodeURIComponent(network)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return createEmptyBoardEnrichment(network, true);
+    }
+    const data = (await res.json()) as Partial<BoardEnrichmentPayload>;
+    return {
+      network,
+      degraded: Boolean(data.degraded),
+      verifiedResolvers: data.verifiedResolvers ?? {},
+      railMetadata: data.railMetadata ?? {},
+      oddsSnapshots: data.oddsSnapshots ?? {},
+    };
+  } catch {
+    return createEmptyBoardEnrichment(network, true);
+  }
+}

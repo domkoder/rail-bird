@@ -1,0 +1,243 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { NetworkId } from "./network-constants";
+import {
+  createEmptyBoardEnrichment,
+  createEmptySingleRailEnrichment,
+  type BoardEnrichmentPayload,
+  type OddsSnapshot,
+  type OddsSnapshotEventType,
+  type RailMetadata,
+  type SingleRailEnrichmentPayload,
+  type VerifiedResolver,
+} from "./enrichment";
+
+interface VerifiedResolverRow {
+  pubkey: string;
+  network: NetworkId;
+  display_name: string;
+  role: string;
+  x_handle: string | null;
+  avatar_url: string | null;
+  is_active: boolean;
+}
+
+interface RailMetadataRow {
+  bet_vault_pda: string;
+  network: NetworkId;
+  stream_url: string | null;
+  venue: string | null;
+  score_a: number | null;
+  score_b: number | null;
+  race_target: number | null;
+  frame_note: string | null;
+  updated_at: string;
+  updated_by: string | null;
+}
+
+interface OddsSnapshotRow {
+  id: number;
+  bet_vault_pda: string;
+  network: NetworkId;
+  captured_at: string;
+  prob_a: number;
+  pot_usdc: number;
+  event_type: OddsSnapshotEventType;
+  trade_side: string | null;
+  trade_amount_usdc: number | null;
+  tx_signature: string;
+}
+
+function mapVerifiedResolver(row: VerifiedResolverRow): VerifiedResolver {
+  return {
+    pubkey: row.pubkey,
+    network: row.network,
+    displayName: row.display_name,
+    role: row.role,
+    xHandle: row.x_handle,
+    avatarUrl: row.avatar_url,
+    isActive: row.is_active,
+  };
+}
+
+function mapRailMetadata(row: RailMetadataRow): RailMetadata {
+  return {
+    betVaultPda: row.bet_vault_pda,
+    network: row.network,
+    streamUrl: row.stream_url,
+    venue: row.venue,
+    scoreA: row.score_a,
+    scoreB: row.score_b,
+    raceTarget: row.race_target,
+    frameNote: row.frame_note,
+    updatedAt: row.updated_at,
+    updatedBy: row.updated_by,
+  };
+}
+
+function mapOddsSnapshot(row: OddsSnapshotRow): OddsSnapshot {
+  return {
+    id: row.id,
+    betVaultPda: row.bet_vault_pda,
+    network: row.network,
+    capturedAt: row.captured_at,
+    probA: row.prob_a,
+    potUsdc: row.pot_usdc,
+    eventType: row.event_type,
+    tradeSide: row.trade_side,
+    tradeAmountUsdc: row.trade_amount_usdc,
+    txSignature: row.tx_signature,
+  };
+}
+
+export function createSupabaseReadClient(): SupabaseClient | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!url || !key) {
+    return null;
+  }
+
+  return createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+export async function readBoardEnrichment(
+  network: NetworkId,
+  client: SupabaseClient | null = createSupabaseReadClient(),
+): Promise<BoardEnrichmentPayload> {
+  if (!client) {
+    return createEmptyBoardEnrichment(network, true);
+  }
+
+  try {
+    const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
+      client
+        .from("verified_resolvers")
+        .select("pubkey, network, display_name, role, x_handle, avatar_url, is_active")
+        .eq("network", network)
+        .eq("is_active", true)
+        .retry(false),
+      client
+        .from("rail_metadata")
+        .select(
+          "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
+        )
+        .eq("network", network)
+        .retry(false),
+      client
+        .from("odds_snapshots")
+        .select(
+          "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature",
+        )
+        .eq("network", network)
+        .order("captured_at", { ascending: true })
+        .order("id", { ascending: true })
+        .retry(false),
+    ]);
+
+    if (resolversRes.error || metadataRes.error || snapshotsRes.error) {
+      return createEmptyBoardEnrichment(network, true);
+    }
+
+    const verifiedResolvers: Record<string, VerifiedResolver> = {};
+    for (const row of (resolversRes.data ?? []) as VerifiedResolverRow[]) {
+      verifiedResolvers[row.pubkey] = mapVerifiedResolver(row);
+    }
+
+    const railMetadata: Record<string, RailMetadata> = {};
+    for (const row of (metadataRes.data ?? []) as RailMetadataRow[]) {
+      railMetadata[row.bet_vault_pda] = mapRailMetadata(row);
+    }
+
+    const oddsSnapshots: Record<string, OddsSnapshot[]> = {};
+    for (const row of (snapshotsRes.data ?? []) as OddsSnapshotRow[]) {
+      const mapped = mapOddsSnapshot(row);
+      const list = oddsSnapshots[mapped.betVaultPda] ?? [];
+      list.push(mapped);
+      oddsSnapshots[mapped.betVaultPda] = list;
+    }
+
+    return {
+      network,
+      degraded: false,
+      verifiedResolvers,
+      railMetadata,
+      oddsSnapshots,
+    };
+  } catch {
+    return createEmptyBoardEnrichment(network, true);
+  }
+}
+
+export async function readSingleRailEnrichment(
+  network: NetworkId,
+  pda: string,
+  client: SupabaseClient | null = createSupabaseReadClient(),
+): Promise<SingleRailEnrichmentPayload> {
+  if (!client) {
+    return createEmptySingleRailEnrichment(network, pda, true);
+  }
+
+  try {
+    const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
+      client
+        .from("verified_resolvers")
+        .select("pubkey, network, display_name, role, x_handle, avatar_url, is_active")
+        .eq("network", network)
+        .eq("is_active", true)
+        .retry(false),
+      client
+        .from("rail_metadata")
+        .select(
+          "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
+        )
+        .eq("network", network)
+        .eq("bet_vault_pda", pda)
+        .maybeSingle()
+        .retry(false),
+      client
+        .from("odds_snapshots")
+        .select(
+          "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature",
+        )
+        .eq("network", network)
+        .eq("bet_vault_pda", pda)
+        .order("captured_at", { ascending: true })
+        .order("id", { ascending: true })
+        .retry(false),
+    ]);
+
+    if (resolversRes.error || metadataRes.error || snapshotsRes.error) {
+      return createEmptySingleRailEnrichment(network, pda, true);
+    }
+
+    const verifiedResolvers: Record<string, VerifiedResolver> = {};
+    for (const row of (resolversRes.data ?? []) as VerifiedResolverRow[]) {
+      verifiedResolvers[row.pubkey] = mapVerifiedResolver(row);
+    }
+
+    const metadataRow = metadataRes.data as RailMetadataRow | null;
+    const railMetadata = metadataRow ? mapRailMetadata(metadataRow) : null;
+    const oddsSnapshots = ((snapshotsRes.data ?? []) as OddsSnapshotRow[]).map(mapOddsSnapshot);
+
+    return {
+      network,
+      pda,
+      degraded: false,
+      verifiedResolvers,
+      railMetadata,
+      oddsSnapshots,
+    };
+  } catch {
+    return createEmptySingleRailEnrichment(network, pda, true);
+  }
+}

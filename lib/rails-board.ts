@@ -11,9 +11,20 @@ import {
   type RailLifecycleStatus,
 } from "./match-format";
 import { deriveRailOdds, fetchMarkets, type RailOdds } from "./pm-amm-helpers";
+import {
+  formatLiveFrameScore,
+  type BoardEnrichmentPayload,
+  type RailMetadata,
+  type VerifiedResolver,
+} from "./enrichment";
 
+export type RailTier = "verified" | "community";
 export type StatusFilterGroup = "all" | "live" | "opening" | "completed";
 export type DisciplineFilter = "all" | Discipline;
+
+export function isRailTier(value: string): value is RailTier {
+  return value === "verified" || value === "community";
+}
 
 export function isStatusFilterGroup(value: string): value is StatusFilterGroup {
   return value === "all" || value === "live" || value === "opening" || value === "completed";
@@ -35,6 +46,13 @@ export type BoardRail = {
   commitEndTs: number;
   marketEndTs: number;
   launched: boolean;
+};
+
+export type EnrichedBoardRail = BoardRail & {
+  tier: RailTier;
+  verifiedResolver: VerifiedResolver | null;
+  metadata: RailMetadata | null;
+  liveFrameScore: string | null;
 };
 
 const DEFAULT_PUBKEY_STR = PublicKey.default.toBase58();
@@ -148,13 +166,50 @@ export function matchesStatusFilter(
   return key === "settled" || key === "voided" || key === "refunding";
 }
 
-export function filterBoardRails(
+export function mergeBoardEnrichment(
   rails: BoardRail[],
+  enrichment: BoardEnrichmentPayload,
+): EnrichedBoardRail[] {
+  return rails.map((rail) => {
+    const candidate = enrichment.verifiedResolvers[rail.resolver];
+    const verifiedResolver = candidate && candidate.isActive ? candidate : null;
+    const metadata = enrichment.railMetadata[rail.pda] ?? null;
+
+    return {
+      ...rail,
+      tier: verifiedResolver ? "verified" : "community",
+      verifiedResolver,
+      metadata,
+      liveFrameScore: formatLiveFrameScore(metadata),
+    };
+  });
+}
+
+export function splitRailsByTier(rails: EnrichedBoardRail[]): {
+  verified: EnrichedBoardRail[];
+  community: EnrichedBoardRail[];
+} {
+  const verified: EnrichedBoardRail[] = [];
+  const community: EnrichedBoardRail[] = [];
+
+  for (const rail of rails) {
+    if (rail.tier === "verified") {
+      verified.push(rail);
+    } else {
+      community.push(rail);
+    }
+  }
+
+  return { verified, community };
+}
+
+export function filterBoardRails<T extends BoardRail>(
+  rails: T[],
   filters: {
     discipline: DisciplineFilter;
     statusGroup: StatusFilterGroup;
   },
-): BoardRail[] {
+): T[] {
   return rails.filter((rail) => {
     if (filters.discipline !== "all" && rail.match.discipline !== filters.discipline) {
       return false;

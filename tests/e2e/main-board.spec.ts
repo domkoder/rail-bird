@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { BN } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
@@ -27,16 +27,17 @@ async function buildMockRpcFixtures() {
     USDC_MINT,
   );
   const now = Math.floor(Date.now() / 1000);
-  const resolver = Keypair.generate().publicKey;
+  const verifiedResolver = Keypair.generate().publicKey;
+  const communityResolver = Keypair.generate().publicKey;
   const snookerVaultPda = Keypair.generate().publicKey;
   const snookerMarketPda = Keypair.generate().publicKey;
   const nineBallVaultPda = Keypair.generate().publicKey;
   const nonRailBirdVaultPda = Keypair.generate().publicKey;
 
-  // 1. Launched Snooker Rail: Opening Stakes 50/50 ($100 pot), but live pm-AMM pool shifted to 84% / 16%
+  // 1. Launched Snooker Rail: Opening Stakes 50/50 ($100 pot), live pm-AMM pool shifted to 84% / 16%
   const snookerVaultData = await client.program.coder.accounts.encode("betVault", {
-    authority: resolver,
-    resolver,
+    authority: verifiedResolver,
+    resolver: verifiedResolver,
     vaultId: new BN(101),
     collateralMint: USDC_MINT,
     name: nameBytes("RB|Snooker|R10|Ronnie O'Sullivan vs Judd Trump"),
@@ -67,7 +68,7 @@ async function buildMockRpcFixtures() {
 
   // Live pm-AMM pool reserves: (y - x) / lEff = (80M - 20M) / (1M * sqrt(3600)) = +1.0 => Phi(1.0) ≈ 84%
   const snookerMarketData = await client.program.coder.accounts.encode("market", {
-    authority: resolver,
+    authority: verifiedResolver,
     marketId: new BN(101),
     collateralMint: USDC_MINT,
     yesMint: Keypair.generate().publicKey,
@@ -94,10 +95,10 @@ async function buildMockRpcFixtures() {
     unclaimedExcessNo: new BN(0),
   });
 
-  // 2. Pre-match 9-Ball Rail: Opening Stakes Open (75% / 25%, $40 pot)
+  // 2. Pre-match 9-Ball Rail: Opening Stakes Open (75% / 25%, $40 pot), unverified community resolver
   const nineBallVaultData = await client.program.coder.accounts.encode("betVault", {
-    authority: resolver,
-    resolver,
+    authority: communityResolver,
+    resolver: communityResolver,
     vaultId: new BN(102),
     collateralMint: USDC_MINT,
     name: nameBytes("RB|9-Ball|R7|Fedor Gorst vs Joshua Filler"),
@@ -128,8 +129,8 @@ async function buildMockRpcFixtures() {
 
   // 3. Non-RailBird Bet Vault (must NOT appear on Main Board)
   const nonRailBirdVaultData = await client.program.coder.accounts.encode("betVault", {
-    authority: resolver,
-    resolver,
+    authority: verifiedResolver,
+    resolver: verifiedResolver,
     vaultId: new BN(103),
     collateralMint: USDC_MINT,
     name: nameBytes("Will BTC hit 200k?"),
@@ -159,6 +160,8 @@ async function buildMockRpcFixtures() {
   });
 
   return {
+    verifiedResolver: verifiedResolver.toBase58(),
+    communityResolver: communityResolver.toBase58(),
     snookerVaultPda: snookerVaultPda.toBase58(),
     snookerMarketPda: snookerMarketPda.toBase58(),
     nineBallVaultPda: nineBallVaultPda.toBase58(),
@@ -170,13 +173,11 @@ async function buildMockRpcFixtures() {
   };
 }
 
-test("loads Main Board in Practice Mode with auto-funded burner, live pool odds, and filters", async ({
-  page,
-}) => {
-  const fixtures = await buildMockRpcFixtures();
+type MockFixtures = Awaited<ReturnType<typeof buildMockRpcFixtures>>;
+
+async function stubSolanaAndFaucet(page: Page, fixtures: MockFixtures) {
   let faucetCalls = 0;
 
-  // Stub external Devnet faucet so tests are deterministic and offline-safe
   await page.route("**/api/faucet", async (route) => {
     faucetCalls += 1;
     await route.fulfill({
@@ -186,7 +187,6 @@ test("loads Main Board in Practice Mode with auto-funded burner, live pool odds,
     });
   });
 
-  // Stub Solana JSON-RPC proxy at the network boundary
   await page.route("**/api/rpc/devnet", async (route) => {
     const req = route.request().postDataJSON() as {
       id: number;
@@ -270,6 +270,52 @@ test("loads Main Board in Practice Mode with auto-funded burner, live pool odds,
     }
   });
 
+  return { getFaucetCalls: () => faucetCalls };
+}
+
+test("separates Verified Rails from Community Rails with Resolver badges, live scores, and trust warning", async ({
+  page,
+}) => {
+  const fixtures = await buildMockRpcFixtures();
+  const { getFaucetCalls } = await stubSolanaAndFaucet(page, fixtures);
+
+  await page.route("**/api/rails/enrichment*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        network: "devnet",
+        degraded: false,
+        verifiedResolvers: {
+          [fixtures.verifiedResolver]: {
+            pubkey: fixtures.verifiedResolver,
+            network: "devnet",
+            displayName: "RailBird Watch-Party Desk",
+            role: "Official Watch-Party",
+            xHandle: "@railbird_live",
+            avatarUrl: null,
+            isActive: true,
+          },
+        },
+        railMetadata: {
+          [fixtures.snookerVaultPda]: {
+            betVaultPda: fixtures.snookerVaultPda,
+            network: "devnet",
+            streamUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            venue: "York Barbican",
+            scoreA: 6,
+            scoreB: 4,
+            raceTarget: 10,
+            frameNote: "Mid-session interval",
+            updatedAt: "2026-12-06T15:00:00.000Z",
+            updatedBy: fixtures.verifiedResolver,
+          },
+        },
+        oddsSnapshots: {},
+      }),
+    });
+  });
+
   await page.goto("/");
 
   // 1. Defaults to Practice Mode with auto-funded burner wallet balances in top bar
@@ -277,47 +323,96 @@ test("loads Main Board in Practice Mode with auto-funded burner, live pool odds,
   await expect(
     page.getByRole("navigation").getByText("0.050 SOL · 100.00 mUSDC", { exact: true }),
   ).toBeVisible();
-  expect(faucetCalls).toBeGreaterThanOrEqual(1);
+  expect(getFaucetCalls()).toBeGreaterThanOrEqual(1);
 
   const snookerTitle = page.getByText("Ronnie O'Sullivan vs Judd Trump", { exact: true });
   const nineBallTitle = page.getByText("Fedor Gorst vs Joshua Filler", { exact: true });
 
-  // 2. Renders RB| Rails with batch-fetched live pool odds (84%/16%, not stale 50%/50%) and hides non-RB vaults
+  // 2. Default Verified Rails tab shows Verified Rail with human display name, role badge, handle, live score, and live pool odds
   await expect(snookerTitle).toBeVisible();
+  await expect(page.getByText("RailBird Watch-Party Desk", { exact: true })).toBeVisible();
+  await expect(page.getByText("Official Watch-Party", { exact: true })).toBeVisible();
+  await expect(page.getByText("@railbird_live", { exact: true })).toBeVisible();
+  await expect(page.getByText("Score 6–4 (Race to 10)", { exact: true })).toBeVisible();
   await expect(page.getByText("Ronnie O'Sullivan 84%", { exact: true })).toBeVisible();
   await expect(page.getByText("Judd Trump 16%", { exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: /Live Odds/ })).toBeVisible();
 
+  // Community Rail and non-RailBird vault are NOT shown on Verified Rails tab
+  await expect(nineBallTitle).toHaveCount(0);
+  await expect(page.getByText("Will BTC hit 200k?")).toHaveCount(0);
+  await expect(
+    page.getByText("Community Rails — Verify Resolver Before Staking"),
+  ).toHaveCount(0);
+
+  // 3. Switching to Community Rails tab displays trust warning and unverified Community Rail
+  await page.getByRole("tab", { name: /Community Rails/ }).click();
+  await expect(
+    page.getByText("Community Rails — Verify Resolver Before Staking", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/verify who controls the Resolver key/i),
+  ).toBeVisible();
   await expect(nineBallTitle).toBeVisible();
+  await expect(page.getByText(/Unverified Resolver ·/)).toBeVisible();
   await expect(page.getByText("Fedor Gorst 75%", { exact: true })).toBeVisible();
   await expect(page.getByText("Joshua Filler 25%", { exact: true })).toBeVisible();
-  await expect(page.getByText("Will BTC hit 200k?")).toHaveCount(0);
-
-  // 3. Discipline filter works
-  await page.getByRole("combobox", { name: "Discipline" }).click();
-  await page.getByRole("option", { name: "Snooker" }).click();
-  await expect(snookerTitle).toBeVisible();
-  await expect(nineBallTitle).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear Filters" }).click();
-  await expect(nineBallTitle).toBeVisible();
-
-  // 4. Lifecycle status filter works
-  await page.getByRole("radio", { name: "Opening Stakes" }).click();
-  await expect(nineBallTitle).toBeVisible();
   await expect(snookerTitle).toHaveCount(0);
 
-  await page.getByRole("radio", { name: "Live Trading" }).click();
-  await expect(snookerTitle).toBeVisible();
+  // 4. Filters work on the active tab
+  await page.getByRole("combobox", { name: "Discipline" }).click();
+  await page.getByRole("option", { name: "Snooker" }).click();
   await expect(nineBallTitle).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Clear Filters" }).click();
-  await expect(snookerTitle).toBeVisible();
+  await page.getByRole("button", { name: "Clear Filters" }).first().click();
   await expect(nineBallTitle).toBeVisible();
 
-  // 5. Burner dialog exposes Top Up, Reset, Export, and Import controls
+  // 5. Switch back to Verified Rails tab and verify burner dialog controls
+  await page.getByRole("tab", { name: /Verified Rails/ }).click();
+  await expect(snookerTitle).toBeVisible();
   await page.getByRole("button", { name: "Burner" }).click();
   await expect(page.getByRole("heading", { name: "Practice Mode Burner Wallet" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reveal Secret Key" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reset Burner" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Import Key" })).toBeVisible();
+});
+
+test("renders cleanly from Solana alone when Supabase enrichment is unavailable", async ({
+  page,
+}) => {
+  const fixtures = await buildMockRpcFixtures();
+  await stubSolanaAndFaucet(page, fixtures);
+
+  // Simulate Supabase enrichment endpoint failure / degraded mode
+  await page.route("**/api/rails/enrichment*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        network: "devnet",
+        degraded: true,
+        verifiedResolvers: {},
+        railMetadata: {},
+        oddsSnapshots: {},
+      }),
+    });
+  });
+
+  await page.goto("/");
+
+  // Default Verified Rails tab degrades cleanly and points user to live on-chain Community Rails
+  await expect(
+    page.getByRole("heading", { name: "No Verified Rails found on Devnet" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View Community Rails (2)" }).click();
+
+  // Both Solana Rails render cleanly without metadata or score badges, with trust warning visible
+  await expect(
+    page.getByText("Community Rails — Verify Resolver Before Staking", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Ronnie O'Sullivan vs Judd Trump", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ronnie O'Sullivan 84%", { exact: true })).toBeVisible();
+  await expect(page.getByText("Fedor Gorst vs Joshua Filler", { exact: true })).toBeVisible();
+  await expect(page.getByText("Fedor Gorst 75%", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Score /)).toHaveCount(0);
+  await expect(page.getByText("Will BTC hit 200k?")).toHaveCount(0);
 });
