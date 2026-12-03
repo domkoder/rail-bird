@@ -1,0 +1,22 @@
+{
+  "name": "railbird",
+  "like": "stone",
+  "mode": "light-only",
+  "settings": [
+    {
+      "thing": "background-color",
+      "value": "#ffffff",
+      "source": "property",
+      "on": "card",
+      "when": "variant:default",
+      "mode": "light"
+    },
+    {
+      "thing": "accent",
+      "value": "#047857",
+      "source": "dial"
+    }
+  ],
+  "lifted": [],
+  "palette": "a49ace691fd8c1d63c2edb81f729e8dac3f577c448d3e6f450aeebb4508b52f4"
+}

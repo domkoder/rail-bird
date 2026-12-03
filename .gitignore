@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/test-results
+/playwright-report
 
 # next.js
 /.next/
@@ -42,3 +44,7 @@ next-env.d.ts
 
 # legacy prototype (kept locally for reference only)
 /app_0/
+
+# Astryx generated theme preview HTML sheets
+themes/*/preview.html
+themes/*/sheet*.html

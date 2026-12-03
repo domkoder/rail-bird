@@ -1,0 +1,257 @@
+"use client";
+
+import { useState } from "react";
+import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Text } from "@astryxdesign/core/Text";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Divider } from "@astryxdesign/core/Divider";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { useRailBird } from "./RailBirdProvider";
+import { formatShortKey } from "@/lib/match-format";
+import type { NetworkId } from "@/lib/network-constants";
+
+function formatSol(value: number): string {
+  return value.toFixed(3);
+}
+
+function formatUsdc(value: number): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function AppShellNav() {
+  const {
+    network,
+    networkConfig,
+    isPracticeMode,
+    setNetwork,
+    publicKey,
+    balances,
+    isLoadingBalances,
+    isFunding,
+    faucetNotice,
+    topUpPracticeWallet,
+    resetPracticeBurner,
+    exportPracticeKey,
+    importPracticeKey,
+  } = useRailBird();
+
+  const [isBurnerDialogOpen, setIsBurnerDialogOpen] = useState(false);
+  const [showExportedKey, setShowExportedKey] = useState(false);
+  const [importValue, setImportValue] = useState("");
+  const [importError, setImportError] = useState<string | null>(null);
+  const [dialogStatus, setDialogStatus] = useState<string | null>(null);
+
+  const exportedKey = showExportedKey ? (exportPracticeKey() ?? "") : "";
+  const pubkeyStr = publicKey?.toBase58() ?? "";
+
+  async function handleCopyKey() {
+    const key = exportPracticeKey();
+    if (!key) return;
+    try {
+      await navigator.clipboard.writeText(key);
+      setDialogStatus("Copied burner secret key to clipboard.");
+    } catch {
+      setDialogStatus("Reveal the key below and copy it manually.");
+      setShowExportedKey(true);
+    }
+  }
+
+  async function handleImport() {
+    setImportError(null);
+    setDialogStatus(null);
+    try {
+      await importPracticeKey(importValue);
+      setImportValue("");
+      setShowExportedKey(false);
+      setDialogStatus("Burner wallet imported successfully.");
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to import burner key.");
+    }
+  }
+
+  async function handleReset() {
+    setImportError(null);
+    setDialogStatus(null);
+    setShowExportedKey(false);
+    await resetPracticeBurner();
+    setDialogStatus("Created a fresh Practice Mode burner wallet.");
+  }
+
+  return (
+    <>
+      <TopNav
+        label="RailBird navigation"
+        heading={
+          <TopNavHeading
+            heading="RailBird"
+            headingHref="/"
+            headerEndContent={
+              <Badge
+                label={networkConfig.label}
+                variant={isPracticeMode ? "info" : "warning"}
+              />
+            }
+          />
+        }
+        startContent={<TopNavItem label="Main Board" href="/" isSelected />}
+        endContent={
+          <HStack gap={3} align="center" wrap="wrap">
+            <SegmentedControl
+              label="Mode"
+              size="sm"
+              value={network}
+              onChange={(val) => setNetwork(val as NetworkId)}
+            >
+              <SegmentedControlItem value="devnet" label="Practice Mode" />
+              <SegmentedControlItem value="mainnet" label="Live Mode" />
+            </SegmentedControl>
+
+            {isPracticeMode ? (
+              <HStack gap={2} align="center" wrap="wrap">
+                <Text type="supporting" weight="medium">
+                  {isLoadingBalances
+                    ? "Loading balances…"
+                    : `${formatSol(balances.sol)} SOL · ${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`}
+                </Text>
+                {pubkeyStr ? (
+                  <Badge label={formatShortKey(pubkeyStr)} variant="neutral" />
+                ) : null}
+                <Button
+                  label={isFunding ? "Topping Up…" : "Top Up"}
+                  variant="secondary"
+                  size="sm"
+                  isDisabled={isFunding || !publicKey}
+                  onClick={() => void topUpPracticeWallet()}
+                />
+                <Button
+                  label="Burner"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setDialogStatus(null);
+                    setImportError(null);
+                    setIsBurnerDialogOpen(true);
+                  }}
+                />
+              </HStack>
+            ) : (
+              <Badge label="Solana Mainnet · Opt-in Real USDC" variant="warning" />
+            )}
+          </HStack>
+        }
+      />
+
+      <Dialog
+        isOpen={isBurnerDialogOpen}
+        onOpenChange={(open) => {
+          setIsBurnerDialogOpen(open);
+          if (!open) {
+            setShowExportedKey(false);
+            setImportError(null);
+          }
+        }}
+        width={520}
+        padding={5}
+      >
+        <VStack gap={4}>
+          <DialogHeader
+            title="Practice Mode Burner Wallet"
+            subtitle="Play-money Devnet keypair stored locally in your browser."
+            onOpenChange={setIsBurnerDialogOpen}
+          />
+
+          <VStack gap={2}>
+            <Text type="supporting" color="secondary">
+              Public Address
+            </Text>
+            <Text weight="medium">{pubkeyStr || "Initializing…"}</Text>
+            <Text type="supporting" color="secondary">
+              Balance: {formatSol(balances.sol)} SOL · {formatUsdc(balances.usdc)}{" "}
+              {networkConfig.usdcSymbol}
+            </Text>
+          </VStack>
+
+          {faucetNotice ? <Banner status="info" title={faucetNotice} /> : null}
+          {dialogStatus ? <Banner status="success" title={dialogStatus} /> : null}
+
+          <HStack gap={2} wrap="wrap">
+            <Button
+              label={isFunding ? "Topping Up…" : "Top Up Play Money"}
+              variant="primary"
+              isDisabled={isFunding || !publicKey}
+              onClick={() => void topUpPracticeWallet()}
+            />
+            <Button
+              label="Reset Burner"
+              variant="destructive"
+              isDisabled={isFunding}
+              onClick={() => void handleReset()}
+            />
+          </HStack>
+
+          <Divider />
+
+          <VStack gap={2}>
+            <Text weight="semibold">Export Burner Key</Text>
+            <Text type="supporting" color="secondary">
+              Back up your Practice Mode key to keep the same Resolver identity across browsers.
+            </Text>
+            <HStack gap={2} wrap="wrap">
+              <Button
+                label={showExportedKey ? "Hide Secret Key" : "Reveal Secret Key"}
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowExportedKey((prev) => !prev)}
+              />
+              <Button
+                label="Copy Secret Key"
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleCopyKey()}
+              />
+            </HStack>
+            {showExportedKey ? (
+              <TextInput
+                label="Base58 Secret Key"
+                value={exportedKey}
+                onChange={() => undefined}
+                isReadOnly
+              />
+            ) : null}
+          </VStack>
+
+          <Divider />
+
+          <VStack gap={2}>
+            <Text weight="semibold">Import Burner Key</Text>
+            <TextInput
+              label="Secret key (base58 or 64-byte JSON array)"
+              placeholder="Paste base58 secret key…"
+              value={importValue}
+              onChange={setImportValue}
+              status={importError ? { type: "error", message: importError } : undefined}
+            />
+            <HStack gap={2}>
+              <Button
+                label="Import Key"
+                variant="secondary"
+                size="sm"
+                isDisabled={!importValue.trim()}
+                onClick={() => void handleImport()}
+              />
+            </HStack>
+          </VStack>
+        </VStack>
+      </Dialog>
+    </>
+  );
+}

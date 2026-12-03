@@ -1,0 +1,156 @@
+import { PublicKey } from "@solana/web3.js";
+import type { BetVaultAccount, MarketAccount, PmAmmClient } from "@pm-amm/sdk";
+import {
+  decodeOnChainName,
+  getRailLifecycleStatus,
+  parseRailBirdName,
+  type ParsedMatch,
+  type RailLifecycleKey,
+  type RailLifecycleStatus,
+} from "./match-format";
+import { deriveRailOdds, fetchMarkets, type RailOdds } from "./pm-amm-helpers";
+
+export type StatusFilterGroup = "all" | "live" | "opening" | "completed";
+
+export type BoardRail = {
+  pda: string;
+  marketPda: string | null;
+  resolver: string;
+  match: ParsedMatch;
+  status: RailLifecycleStatus;
+  odds: RailOdds;
+  potUsdc: number;
+  commitCount: number;
+  commitEndTs: number;
+  marketEndTs: number;
+  launched: boolean;
+};
+
+const DEFAULT_PUBKEY_STR = PublicKey.default.toBase58();
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+export async function fetchBoardRails(
+  client: PmAmmClient,
+  now = Math.floor(Date.now() / 1000),
+): Promise<BoardRail[]> {
+  const allVaults = await client.fetchAllBetVaults();
+
+  const railEntries: Array<{
+    pda: PublicKey;
+    account: BetVaultAccount;
+    match: ParsedMatch;
+  }> = [];
+
+  for (const entry of allVaults) {
+    const rawName = decodeOnChainName(entry.account.name);
+    const match = parseRailBirdName(rawName);
+    if (!match.isRailBird) continue;
+    railEntries.push({
+      pda: entry.publicKey,
+      account: entry.account,
+      match,
+    });
+  }
+
+  // Batch-fetch active pm-AMM pool accounts for all launched Rails
+  const launchedMarketPdas: PublicKey[] = [];
+  const marketIndexByPda = new Map<string, number>();
+
+  for (const entry of railEntries) {
+    const marketStr = entry.account.market.toBase58();
+    if (entry.account.launched && marketStr !== DEFAULT_PUBKEY_STR && !marketIndexByPda.has(marketStr)) {
+      marketIndexByPda.set(marketStr, launchedMarketPdas.length);
+      launchedMarketPdas.push(entry.account.market);
+    }
+  }
+
+  const fetchedMarkets: (MarketAccount | null)[] = [];
+  for (const chunk of chunkArray(launchedMarketPdas, 100)) {
+    const batch = await fetchMarkets(client, chunk);
+    fetchedMarkets.push(...batch);
+  }
+
+  const rails: BoardRail[] = railEntries.map(({ pda, account, match }) => {
+    const marketStr = account.market.toBase58();
+    const hasMarket = account.launched && marketStr !== DEFAULT_PUBKEY_STR;
+    const marketIdx = hasMarket ? marketIndexByPda.get(marketStr) : undefined;
+    const market = marketIdx !== undefined ? fetchedMarkets[marketIdx] : null;
+
+    const odds = deriveRailOdds(account, market, now);
+    const status = getRailLifecycleStatus(account, now);
+    const potRaw = account.yesTotal.toNumber() + account.noTotal.toNumber();
+
+    return {
+      pda: pda.toBase58(),
+      marketPda: hasMarket ? marketStr : null,
+      resolver: account.resolver.toBase58(),
+      match,
+      status,
+      odds,
+      potUsdc: potRaw / 1_000_000,
+      commitCount: account.commitCount,
+      commitEndTs: account.commitEndTs.toNumber(),
+      marketEndTs: account.marketEndTs.toNumber(),
+      launched: account.launched,
+    };
+  });
+
+  // Sort: Live Trading first, then Opening Stakes / Ready to Launch, then Awaiting Resolution, then Settled/Voided;
+  // tie-break by larger pot descending.
+  const order: Record<RailLifecycleKey, number> = {
+    "live-trading": 0,
+    "opening-stakes": 1,
+    "ready-to-launch": 2,
+    "awaiting-resolution": 3,
+    settled: 4,
+    refunding: 5,
+    voided: 6,
+  };
+
+  rails.sort((a, b) => {
+    const diff = order[a.status.key] - order[b.status.key];
+    if (diff !== 0) return diff;
+    return b.potUsdc - a.potUsdc;
+  });
+
+  return rails;
+}
+
+export function matchesStatusFilter(
+  key: RailLifecycleKey,
+  filter: StatusFilterGroup,
+): boolean {
+  if (filter === "all") return true;
+  if (filter === "live") {
+    return key === "live-trading" || key === "awaiting-resolution";
+  }
+  if (filter === "opening") {
+    return key === "opening-stakes" || key === "ready-to-launch";
+  }
+  return key === "settled" || key === "voided" || key === "refunding";
+}
+
+export function filterBoardRails(
+  rails: BoardRail[],
+  filters: {
+    discipline: string;
+    statusGroup: StatusFilterGroup;
+  },
+): BoardRail[] {
+  return rails.filter((rail) => {
+    if (filters.discipline !== "all" && rail.match.discipline !== filters.discipline) {
+      return false;
+    }
+    if (!matchesStatusFilter(rail.status.key, filters.statusGroup)) {
+      return false;
+    }
+    return true;
+  });
+}
