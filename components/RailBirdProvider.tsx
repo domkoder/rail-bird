@@ -20,6 +20,7 @@ import {
   loadOrCreateBurnerKeypair,
   requestPracticeFaucet,
   resetBurnerKeypair,
+  type FaucetResult,
   type WalletBalances,
 } from "@/lib/burner-wallet";
 import {
@@ -39,10 +40,10 @@ export interface RailBirdContextValue {
   balances: WalletBalances;
   isLoadingBalances: boolean;
   isFunding: boolean;
-  faucetNotice: string | null;
+  faucetNotice: FaucetResult | null;
   refreshBalances: () => Promise<void>;
-  topUpPracticeWallet: () => Promise<void>;
-  resetPracticeBurner: () => Promise<void>;
+  topUpPracticeWallet: () => Promise<FaucetResult | null>;
+  resetPracticeBurner: () => Promise<FaucetResult>;
   exportPracticeKey: () => string | null;
   importPracticeKey: (raw: string) => Promise<void>;
 }
@@ -55,7 +56,7 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
   const [balances, setBalances] = useState<WalletBalances>({ sol: 0, usdc: 0 });
   const [isLoadingBalances, setIsLoadingBalances] = useState(true);
   const [isFunding, setIsFunding] = useState(false);
-  const [faucetNotice, setFaucetNotice] = useState<string | null>(null);
+  const [faucetNotice, setFaucetNotice] = useState<FaucetResult | null>(null);
   const autoFundedPubkeyRef = useRef<string | null>(null);
 
   const networkConfig = useMemo(() => getNetworkConfig(network), [network]);
@@ -81,13 +82,14 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
   );
 
   const fundAndRefresh = useCallback(
-    async (keypair: Keypair) => {
+    async (keypair: Keypair): Promise<FaucetResult> => {
       setIsFunding(true);
       setFaucetNotice(null);
       try {
         const result = await requestPracticeFaucet(keypair.publicKey);
-        setFaucetNotice(result.message);
+        setFaucetNotice(result);
         await loadBalancesFor(keypair.publicKey, "devnet");
+        return result;
       } finally {
         setIsFunding(false);
       }
@@ -129,15 +131,15 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
   }, [loadBalancesFor, network, publicKey]);
 
   const topUpPracticeWallet = useCallback(async () => {
-    if (!burnerKeypair) return;
-    await fundAndRefresh(burnerKeypair);
+    if (!burnerKeypair) return null;
+    return fundAndRefresh(burnerKeypair);
   }, [burnerKeypair, fundAndRefresh]);
 
   const resetPracticeBurner = useCallback(async () => {
     const next = resetBurnerKeypair();
     setBurnerKeypair(next);
     autoFundedPubkeyRef.current = next.publicKey.toBase58();
-    await fundAndRefresh(next);
+    return fundAndRefresh(next);
   }, [fundAndRefresh]);
 
   const exportPracticeKey = useCallback(() => {
@@ -150,7 +152,7 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
       const imported = importBurnerSecretKey(raw);
       setBurnerKeypair(imported);
       autoFundedPubkeyRef.current = imported.publicKey.toBase58();
-      setFaucetNotice("Imported Practice Mode burner wallet.");
+      setFaucetNotice({ ok: true, message: "Imported Practice Mode burner wallet." });
       await loadBalancesFor(imported.publicKey, "devnet");
     },
     [loadBalancesFor],

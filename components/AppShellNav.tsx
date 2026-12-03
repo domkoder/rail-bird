@@ -5,7 +5,7 @@ import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
-import { Badge } from "@astryxdesign/core/Badge";
+import { Token } from "@astryxdesign/core/Token";
 import { Text } from "@astryxdesign/core/Text";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -14,7 +14,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { useRailBird } from "./RailBirdProvider";
 import { formatShortKey } from "@/lib/match-format";
-import type { NetworkId } from "@/lib/network-constants";
+import { isNetworkId } from "@/lib/network-constants";
 
 function formatSol(value: number): string {
   return value.toFixed(3);
@@ -82,8 +82,10 @@ export function AppShellNav() {
     setImportError(null);
     setDialogStatus(null);
     setShowExportedKey(false);
-    await resetPracticeBurner();
-    setDialogStatus("Created a fresh Practice Mode burner wallet.");
+    const result = await resetPracticeBurner();
+    if (result.ok) {
+      setDialogStatus("Created and funded a fresh Practice Mode burner wallet.");
+    }
   }
 
   return (
@@ -95,9 +97,10 @@ export function AppShellNav() {
             heading="RailBird"
             headingHref="/"
             headerEndContent={
-              <Badge
+              <Token
                 label={networkConfig.label}
-                variant={isPracticeMode ? "info" : "warning"}
+                size="sm"
+                color={isPracticeMode ? "blue" : "orange"}
               />
             }
           />
@@ -109,7 +112,9 @@ export function AppShellNav() {
               label="Mode"
               size="sm"
               value={network}
-              onChange={(val) => setNetwork(val as NetworkId)}
+              onChange={(val) => {
+                if (isNetworkId(val)) setNetwork(val);
+              }}
             >
               <SegmentedControlItem value="devnet" label="Practice Mode" />
               <SegmentedControlItem value="mainnet" label="Live Mode" />
@@ -123,7 +128,7 @@ export function AppShellNav() {
                     : `${formatSol(balances.sol)} SOL · ${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`}
                 </Text>
                 {pubkeyStr ? (
-                  <Badge label={formatShortKey(pubkeyStr)} variant="neutral" />
+                  <Token label={formatShortKey(pubkeyStr)} size="sm" color="gray" />
                 ) : null}
                 <Button
                   label={isFunding ? "Topping Up…" : "Top Up"}
@@ -144,7 +149,7 @@ export function AppShellNav() {
                 />
               </HStack>
             ) : (
-              <Badge label="Solana Mainnet · Opt-in Real USDC" variant="warning" />
+              <Token label="Solana Mainnet · Opt-in Real USDC" size="sm" color="orange" />
             )}
           </HStack>
         }
@@ -180,7 +185,12 @@ export function AppShellNav() {
             </Text>
           </VStack>
 
-          {faucetNotice ? <Banner status="info" title={faucetNotice} /> : null}
+          {faucetNotice ? (
+            <Banner
+              status={faucetNotice.ok ? "info" : "error"}
+              title={faucetNotice.message}
+            />
+          ) : null}
           {dialogStatus ? <Banner status="success" title={dialogStatus} /> : null}
 
           <HStack gap={2} wrap="wrap">

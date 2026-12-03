@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Layout, LayoutContent, LayoutHeader } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
@@ -20,22 +19,25 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { Token } from "@astryxdesign/core/Token";
 import { AppShellNav } from "./AppShellNav";
 import { useRailBird } from "./RailBirdProvider";
-import { createReadOnlyClient } from "@/lib/solana-config";
+import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 import { DISCIPLINES, formatCountdown, formatShortKey } from "@/lib/match-format";
 import {
   fetchBoardRails,
   filterBoardRails,
+  isDisciplineFilter,
+  isStatusFilterGroup,
   type BoardRail,
+  type DisciplineFilter,
   type StatusFilterGroup,
 } from "@/lib/rails-board";
 
-function badgeVariantForTone(
+function tokenColorForTone(
   tone: "positive" | "warning" | "negative" | "neutral",
-): "success" | "warning" | "error" | "neutral" {
-  if (tone === "positive") return "success";
-  if (tone === "warning") return "warning";
-  if (tone === "negative") return "error";
-  return "neutral";
+): "green" | "orange" | "red" | "gray" {
+  if (tone === "positive") return "green";
+  if (tone === "warning") return "orange";
+  if (tone === "negative") return "red";
+  return "gray";
 }
 
 function formatUsdAmount(amount: number, symbol: string): string {
@@ -45,28 +47,25 @@ function formatUsdAmount(amount: number, symbol: string): string {
   })} ${symbol}`;
 }
 
+interface BoardFetchState {
+  network: NetworkId | null;
+  nonce: number;
+  rails: BoardRail[];
+  error: string | null;
+}
+
 export function MainBoard() {
   const { network, networkConfig, isPracticeMode } = useRailBird();
 
-  const [rails, setRails] = useState<BoardRail[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [disciplineFilter, setDisciplineFilter] = useState<string>("all");
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const [boardState, setBoardState] = useState<BoardFetchState>({
+    network: null,
+    nonce: -1,
+    rails: [],
+    error: null,
+  });
+  const [disciplineFilter, setDisciplineFilter] = useState<DisciplineFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilterGroup>("all");
-
-  const loadRails = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const client = createReadOnlyClient(network);
-      const data = await fetchBoardRails(client);
-      setRails(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load Rails from Solana.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [network]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,22 +74,29 @@ export function MainBoard() {
         const client = createReadOnlyClient(network);
         const data = await fetchBoardRails(client);
         if (cancelled) return;
-        setRails(data);
-        setError(null);
+        setBoardState({ network, nonce: refreshNonce, rails: data, error: null });
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Failed to load Rails from Solana.");
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
+        setBoardState({
+          network,
+          nonce: refreshNonce,
+          rails: [],
+          error: err instanceof Error ? err.message : "Failed to load Rails from Solana.",
+        });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [network]);
+  }, [network, refreshNonce]);
+
+  const isLoading = boardState.network !== network || boardState.nonce !== refreshNonce;
+  const rails = useMemo(
+    () => (boardState.network === network ? boardState.rails : []),
+    [boardState.network, boardState.rails, network],
+  );
+  const error = boardState.network === network ? boardState.error : null;
 
   const filteredRails = useMemo(
     () =>
@@ -102,10 +108,16 @@ export function MainBoard() {
   );
 
   const stats = useMemo(() => {
+    const activeCount = rails.filter(
+      (r) =>
+        r.status.key !== "settled" &&
+        r.status.key !== "voided" &&
+        r.status.key !== "refunding",
+    ).length;
     const liveCount = rails.filter((r) => r.status.key === "live-trading").length;
     const totalPot = rails.reduce((sum, r) => sum + r.potUsdc, 0);
     return {
-      totalRails: rails.length,
+      activeCount,
       liveCount,
       totalPot,
     };
@@ -140,9 +152,10 @@ export function MainBoard() {
         key: "status",
         header: "Status",
         renderCell: (rail: BoardRail) => (
-          <Badge
+          <Token
             label={rail.status.label}
-            variant={badgeVariantForTone(rail.status.tone)}
+            size="sm"
+            color={tokenColorForTone(rail.status.tone)}
           />
         ),
       },
@@ -167,7 +180,7 @@ export function MainBoard() {
               variant={rail.odds.source === "live-pool" ? "success" : "accent"}
             />
             <Text type="supporting" color="secondary">
-              {rail.odds.source === "live-pool" ? "Live Pool" : "Opening Stakes"}
+              {rail.odds.source === "live-pool" ? "Live Odds" : "Opening Stakes"}
             </Text>
           </VStack>
         ),
@@ -218,6 +231,7 @@ export function MainBoard() {
   );
 
   const hasActiveFilters = disciplineFilter !== "all" || statusFilter !== "all";
+  const triggerRefresh = () => setRefreshNonce((n) => n + 1);
 
   return (
     <Layout
@@ -233,9 +247,10 @@ export function MainBoard() {
             <VStack gap={2}>
               <HStack gap={2} align="center" wrap="wrap">
                 <Heading level={1}>Cue-Sports Main Board</Heading>
-                <Badge
+                <Token
                   label={`${networkConfig.clusterLabel} · ${networkConfig.usdcSymbol}`}
-                  variant={isPracticeMode ? "info" : "warning"}
+                  size="sm"
+                  color={isPracticeMode ? "blue" : "orange"}
                 />
               </HStack>
               <Text color="secondary">
@@ -259,7 +274,7 @@ export function MainBoard() {
                   <Text type="supporting" color="secondary">
                     Active Rails
                   </Text>
-                  <Heading level={2}>{stats.totalRails}</Heading>
+                  <Heading level={2}>{stats.activeCount}</Heading>
                 </VStack>
               </Card>
               <Card>
@@ -291,13 +306,21 @@ export function MainBoard() {
                   width={200}
                   options={disciplineOptions}
                   value={disciplineFilter}
-                  onChange={(val) => setDisciplineFilter(val ?? "all")}
+                  onChange={(val) => {
+                    if (val && isDisciplineFilter(val)) {
+                      setDisciplineFilter(val);
+                    } else {
+                      setDisciplineFilter("all");
+                    }
+                  }}
                 />
                 <SegmentedControl
                   label="Rail lifecycle status"
                   size="sm"
                   value={statusFilter}
-                  onChange={(val) => setStatusFilter(val as StatusFilterGroup)}
+                  onChange={(val) => {
+                    if (isStatusFilterGroup(val)) setStatusFilter(val);
+                  }}
                 >
                   <SegmentedControlItem value="all" label="All" />
                   <SegmentedControlItem value="live" label="Live Trading" />
@@ -323,7 +346,7 @@ export function MainBoard() {
                   variant="secondary"
                   size="sm"
                   isDisabled={isLoading}
-                  onClick={() => void loadRails()}
+                  onClick={triggerRefresh}
                 />
               </HStack>
             </HStack>
@@ -338,7 +361,7 @@ export function MainBoard() {
                     label="Retry"
                     variant="secondary"
                     size="sm"
-                    onClick={() => void loadRails()}
+                    onClick={triggerRefresh}
                   />
                 }
               />
@@ -381,7 +404,7 @@ export function MainBoard() {
                         <Button
                           label="Refresh Board"
                           variant="secondary"
-                          onClick={() => void loadRails()}
+                          onClick={triggerRefresh}
                         />
                       )
                     }

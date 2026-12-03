@@ -286,7 +286,7 @@ test("loads Main Board in Practice Mode with auto-funded burner, live pool odds,
   await expect(snookerTitle).toBeVisible();
   await expect(page.getByText("Ronnie O'Sullivan 84%", { exact: true })).toBeVisible();
   await expect(page.getByText("Judd Trump 16%", { exact: true })).toBeVisible();
-  await expect(page.getByText("Live Pool", { exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Live Odds/ })).toBeVisible();
 
   await expect(nineBallTitle).toBeVisible();
   await expect(page.getByText("Fedor Gorst 75%", { exact: true })).toBeVisible();

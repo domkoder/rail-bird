@@ -1,9 +1,11 @@
 import { PublicKey } from "@solana/web3.js";
 import type { BetVaultAccount, MarketAccount, PmAmmClient } from "@pm-amm/sdk";
 import {
+  DISCIPLINES,
   decodeOnChainName,
   getRailLifecycleStatus,
   parseRailBirdName,
+  type Discipline,
   type ParsedMatch,
   type RailLifecycleKey,
   type RailLifecycleStatus,
@@ -11,6 +13,15 @@ import {
 import { deriveRailOdds, fetchMarkets, type RailOdds } from "./pm-amm-helpers";
 
 export type StatusFilterGroup = "all" | "live" | "opening" | "completed";
+export type DisciplineFilter = "all" | Discipline;
+
+export function isStatusFilterGroup(value: string): value is StatusFilterGroup {
+  return value === "all" || value === "live" || value === "opening" || value === "completed";
+}
+
+export function isDisciplineFilter(value: string): value is DisciplineFilter {
+  return value === "all" || (DISCIPLINES as readonly string[]).includes(value);
+}
 
 export type BoardRail = {
   pda: string;
@@ -140,7 +151,7 @@ export function matchesStatusFilter(
 export function filterBoardRails(
   rails: BoardRail[],
   filters: {
-    discipline: string;
+    discipline: DisciplineFilter;
     statusGroup: StatusFilterGroup;
   },
 ): BoardRail[] {
