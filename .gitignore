@@ -48,3 +48,6 @@ next-env.d.ts
 # Astryx generated theme preview HTML sheets
 themes/*/preview.html
 themes/*/sheet*.html
+
+# local devnet quickstart wallet
+.devnet-quickstart-wallet.json

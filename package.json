@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "quickstart:devnet": "node scripts/devnet-quickstart.cjs"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",

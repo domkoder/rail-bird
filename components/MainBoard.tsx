@@ -318,21 +318,24 @@ export function MainBoard() {
       content={
         <LayoutContent role="main" padding={6}>
           <VStack gap={6}>
-            <VStack gap={2}>
-              <HStack gap={2} align="center" wrap="wrap">
-                <Heading level={1}>Cue-Sports Main Board</Heading>
-                <Token
-                  label={`${networkConfig.clusterLabel} · ${networkConfig.usdcSymbol}`}
-                  size="sm"
-                  color={isPracticeMode ? "blue" : "orange"}
-                />
-              </HStack>
-              <Text color="secondary">
-                Live, escrowed prediction markets for head-to-head cue sports on Solana.
-                Back players with Opening Stakes before break-off and trade shifting
-                Outcome Share odds as frames unfold.
-              </Text>
-            </VStack>
+            <HStack gap={3} align="center" justify="between" wrap="wrap">
+              <VStack gap={2}>
+                <HStack gap={2} align="center" wrap="wrap">
+                  <Heading level={1}>Cue-Sports Main Board</Heading>
+                  <Token
+                    label={`${networkConfig.clusterLabel} · ${networkConfig.usdcSymbol}`}
+                    size="sm"
+                    color={isPracticeMode ? "blue" : "orange"}
+                  />
+                </HStack>
+                <Text color="secondary">
+                  Live, escrowed prediction markets for head-to-head cue sports on Solana.
+                  Back players with Opening Stakes before break-off and trade shifting
+                  Outcome Share odds as frames unfold.
+                </Text>
+              </VStack>
+              <Button label="Create Rail" variant="primary" href="/create" />
+            </HStack>
 
             {!isPracticeMode ? (
               <Banner

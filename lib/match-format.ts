@@ -63,22 +63,74 @@ export function decodeOnChainName(bytes: number[] | Uint8Array): string {
   return new TextDecoder().decode(new Uint8Array(trimmed)).trim();
 }
 
+export interface RailBirdNamePreview {
+  formatted: string;
+  byteLength: number;
+  maxBytes: number;
+  isValid: boolean;
+  error: string | null;
+}
+
+export function previewRailBirdName(input: {
+  discipline: string;
+  race: string;
+  playerA: string;
+  playerB: string;
+}): RailBirdNamePreview {
+  const a = input.playerA.trim().replaceAll("|", "").trim();
+  const b = input.playerB.trim().replaceAll("|", "").trim();
+  const d = input.discipline.trim().replaceAll("|", "").trim();
+  const r = input.race.trim().replaceAll("|", "").trim();
+  const formatted = `RB|${d}|${r}|${a} vs ${b}`;
+  const byteLength = new TextEncoder().encode(formatted).length;
+
+  if (!a || !b) {
+    return {
+      formatted,
+      byteLength,
+      maxBytes: 64,
+      isValid: false,
+      error: "Enter both player names.",
+    };
+  }
+  if (!d || !r) {
+    return {
+      formatted,
+      byteLength,
+      maxBytes: 64,
+      isValid: false,
+      error: "Select a discipline and race format.",
+    };
+  }
+  if (byteLength > 64) {
+    return {
+      formatted,
+      byteLength,
+      maxBytes: 64,
+      isValid: false,
+      error: `Match title is ${byteLength} bytes (max 64). Shorten player names.`,
+    };
+  }
+  return {
+    formatted,
+    byteLength,
+    maxBytes: 64,
+    isValid: true,
+    error: null,
+  };
+}
+
 export function encodeRailBirdName(input: {
   discipline: string;
   race: string;
   playerA: string;
   playerB: string;
 }): string {
-  const a = input.playerA.trim().replaceAll("|", "").trim();
-  const b = input.playerB.trim().replaceAll("|", "").trim();
-  const d = input.discipline.trim().replaceAll("|", "").trim();
-  const r = input.race.trim().replaceAll("|", "").trim();
-  const formatted = `RB|${d}|${r}|${a} vs ${b}`;
-  const bytes = new TextEncoder().encode(formatted);
-  if (bytes.length > 64) {
-    throw new Error(`Match title is ${bytes.length} bytes (max 64). Shorten player names.`);
+  const preview = previewRailBirdName(input);
+  if (!preview.isValid) {
+    throw new Error(preview.error ?? "Invalid Match title.");
   }
-  return formatted;
+  return preview.formatted;
 }
 
 export function parseRailBirdName(raw: string): ParsedMatch {

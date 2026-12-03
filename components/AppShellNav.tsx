@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -28,6 +29,7 @@ function formatUsdc(value: number): string {
 }
 
 export function AppShellNav() {
+  const pathname = usePathname();
   const {
     network,
     networkConfig,
@@ -105,7 +107,16 @@ export function AppShellNav() {
             }
           />
         }
-        startContent={<TopNavItem label="Main Board" href="/" isSelected />}
+        startContent={
+          <HStack gap={1} align="center">
+            <TopNavItem label="Main Board" href="/" isSelected={pathname === "/"} />
+            <TopNavItem
+              label="Create Rail"
+              href="/create"
+              isSelected={pathname === "/create"}
+            />
+          </HStack>
+        }
         endContent={
           <HStack gap={3} align="center" wrap="wrap">
             <SegmentedControl
