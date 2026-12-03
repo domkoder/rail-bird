@@ -12,6 +12,8 @@ export const PUBLIC_RPC_URLS: Record<NetworkId, string> = {
 export const DEVNET_FAUCET_URL =
   process.env.NEXT_PUBLIC_DEVNET_FAUCET_URL || "https://predict-pm-amm.dev/api/faucet";
 
+export const PRACTICE_TOPUP_TARGET_SOL = 0.08;
+
 export function isNetworkId(value: string): value is NetworkId {
   return value === "devnet" || value === "mainnet";
 }

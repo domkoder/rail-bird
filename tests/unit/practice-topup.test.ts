@@ -103,6 +103,32 @@ describe("POST /api/practice-topup", () => {
     expect(deps.transferLamports).toHaveBeenCalledTimes(1);
   });
 
+  it("prevents concurrent double-sends for the same wallet", async () => {
+    const wallet = Keypair.generate().publicKey.toBase58();
+    let resolveTransfer!: (sig: string) => void;
+    const transferPromise = new Promise<string>((resolve) => {
+      resolveTransfer = resolve;
+    });
+
+    const deps: PracticeTopupDeps = {
+      getBalanceLamports: vi.fn().mockResolvedValue(Math.round(0.02 * LAMPORTS_PER_SOL)),
+      transferLamports: vi.fn().mockReturnValue(transferPromise),
+    };
+
+    const req1 = handlePracticeTopup(makeRequest({ wallet, network: "devnet" }), deps);
+    // Allow req1 to pass getBalanceLamports and enter transferLamports
+    await Promise.resolve();
+    await Promise.resolve();
+    const req2 = handlePracticeTopup(makeRequest({ wallet, network: "devnet" }), deps);
+
+    resolveTransfer("sig-concurrent-1");
+    const [res1, res2] = await Promise.all([req1, req2]);
+
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(429);
+    expect(deps.transferLamports).toHaveBeenCalledTimes(1);
+  });
+
   it("returns 503 cleanly when sponsor key is unconfigured", async () => {
     delete process.env.PRACTICE_SPONSOR_SECRET_KEY;
     const wallet = Keypair.generate().publicKey.toBase58();

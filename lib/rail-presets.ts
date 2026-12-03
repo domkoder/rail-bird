@@ -107,6 +107,10 @@ export function isValidSolanaPubkey(value: string): boolean {
   }
 }
 
+function pickFiniteNumber(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 export function resolveRailCreationParams(
   presetId: RailPresetId,
   network: NetworkId,
@@ -120,37 +124,26 @@ export function resolveRailCreationParams(
     throw new Error("Invalid Resolver public key. Enter a valid Solana base58 address.");
   }
 
-  const rawMinTotal =
-    typeof overrides.minTotal === "number" && Number.isFinite(overrides.minTotal)
-      ? overrides.minTotal
-      : preset.minTotal;
-  const minTotal = Math.max(2, Math.round(rawMinTotal));
-
-  const rawLpPct =
-    typeof overrides.lpPct === "number" && Number.isFinite(overrides.lpPct)
-      ? overrides.lpPct
-      : preset.lpPct;
-  const lpBps = Math.min(9000, Math.max(1000, Math.round(rawLpPct * 100)));
-
-  const rawCommitMins =
-    typeof overrides.commitMins === "number" && Number.isFinite(overrides.commitMins)
-      ? overrides.commitMins
-      : preset.commitMins;
-  const commitDurationSecs = Math.max(60, Math.round(rawCommitMins * 60));
-
-  const rawMatchMins =
-    typeof overrides.matchMins === "number" && Number.isFinite(overrides.matchMins)
-      ? overrides.matchMins
-      : preset.matchMins;
-  const marketDurationSecs = Math.max(300, Math.round(rawMatchMins * 60));
+  const minTotal = Math.max(2, Math.round(pickFiniteNumber(overrides.minTotal, preset.minTotal)));
+  const lpBps = Math.min(
+    9000,
+    Math.max(1000, Math.round(pickFiniteNumber(overrides.lpPct, preset.lpPct) * 100)),
+  );
+  const commitDurationSecs = Math.max(
+    60,
+    Math.round(pickFiniteNumber(overrides.commitMins, preset.commitMins) * 60),
+  );
+  const marketDurationSecs = Math.max(
+    300,
+    Math.round(pickFiniteNumber(overrides.matchMins, preset.matchMins) * 60),
+  );
 
   const defaultVoidMins =
     network === "devnet" ? preset.voidGraceMinsDevnet : preset.voidGraceMinsMainnet;
-  const rawVoidMins =
-    typeof overrides.voidGraceMins === "number" && Number.isFinite(overrides.voidGraceMins)
-      ? overrides.voidGraceMins
-      : defaultVoidMins;
-  const voidGraceSecs = Math.min(30 * 86400, Math.max(300, Math.round(rawVoidMins * 60)));
+  const voidGraceSecs = Math.min(
+    30 * 86400,
+    Math.max(300, Math.round(pickFiniteNumber(overrides.voidGraceMins, defaultVoidMins) * 60)),
+  );
 
   return {
     minTotal,
@@ -160,6 +153,21 @@ export function resolveRailCreationParams(
     voidGraceSecs,
     resolver: rawResolver,
   };
+}
+
+export const MAX_VENUE_LEN = 120;
+
+export function validateVenue(
+  raw: string | null | undefined,
+): { ok: true; venue: string | null } | { ok: false; error: string } {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) {
+    return { ok: true, venue: null };
+  }
+  if (trimmed.length > MAX_VENUE_LEN) {
+    return { ok: false, error: `Venue must be ${MAX_VENUE_LEN} characters or fewer.` };
+  }
+  return { ok: true, venue: trimmed };
 }
 
 const ALLOWED_STREAM_HOSTS = new Set([

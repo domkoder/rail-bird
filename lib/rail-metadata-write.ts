@@ -9,11 +9,10 @@ import {
 } from "./network-constants";
 import type { RailMetadata } from "./enrichment";
 import { buildRailMetadataSignMessage } from "./metadata-signing";
-import { isValidSolanaPubkey, validateStreamUrl } from "./rail-presets";
+import { isValidSolanaPubkey, validateStreamUrl, validateVenue } from "./rail-presets";
 import { createSupabaseAdminClient } from "./supabase-server";
 
 const MAX_TIMESTAMP_DRIFT_MS = 5 * 60 * 1000; // 5 minutes
-const MAX_VENUE_LEN = 120;
 const MAX_FRAME_NOTE_LEN = 160;
 
 export interface VaultAuthorities {
@@ -221,14 +220,11 @@ export async function handleRailMetadataUpdate(
     return Response.json({ error: streamCheck.error }, { status: 400 });
   }
 
-  const rawVenue = typeof body.venue === "string" ? body.venue.trim() : "";
-  if (rawVenue.length > MAX_VENUE_LEN) {
-    return Response.json(
-      { error: `Venue must be ${MAX_VENUE_LEN} characters or fewer.` },
-      { status: 400 },
-    );
+  const venueCheck = validateVenue(typeof body.venue === "string" ? body.venue : null);
+  if (!venueCheck.ok) {
+    return Response.json({ error: venueCheck.error }, { status: 400 });
   }
-  const venue = rawVenue || null;
+  const venue = venueCheck.venue;
 
   const rawFrameNote = typeof body.frameNote === "string" ? body.frameNote.trim() : "";
   if (rawFrameNote.length > MAX_FRAME_NOTE_LEN) {

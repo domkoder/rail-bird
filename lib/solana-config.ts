@@ -139,28 +139,23 @@ export function createBurnerSigningClient(
 ): PmAmmClient {
   const cfg = getNetworkConfig(network);
   const connection = createBrowserConnection(network, endpoint);
+  const signTx = <T extends Transaction | VersionedTransaction>(tx: T): T => {
+    if ("version" in tx) {
+      tx.sign([keypair]);
+    } else {
+      tx.partialSign(keypair);
+    }
+    return tx;
+  };
+
   const wallet = {
     publicKey: keypair.publicKey,
     payer: keypair,
-    signTransaction: async <T extends Transaction | VersionedTransaction>(tx: T): Promise<T> => {
-      if ("version" in tx) {
-        tx.sign([keypair]);
-      } else {
-        tx.partialSign(keypair);
-      }
-      return tx;
-    },
+    signTransaction: async <T extends Transaction | VersionedTransaction>(tx: T): Promise<T> =>
+      signTx(tx),
     signAllTransactions: async <T extends Transaction | VersionedTransaction>(
       txs: T[],
-    ): Promise<T[]> =>
-      txs.map((tx) => {
-        if ("version" in tx) {
-          tx.sign([keypair]);
-        } else {
-          tx.partialSign(keypair);
-        }
-        return tx;
-      }),
+    ): Promise<T[]> => txs.map(signTx),
   };
 
   const provider = new AnchorProvider(connection, wallet, {

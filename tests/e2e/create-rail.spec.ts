@@ -169,7 +169,7 @@ test("Create Rail supports presets, 64-byte validation, Advanced overrides, auto
   ).toBeVisible();
 
   // 3. Oversized Match title (> 64 UTF-8 bytes) blocks submit
-  const playerAInput = page.getByLabel("Player A (YES)");
+  const playerAInput = page.getByLabel("Player A");
   await playerAInput.fill("Alexander Superlongname-Championship-Finalist");
   await expect(page.getByText(/max 64/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "Create Rail on Devnet" })).toBeDisabled();

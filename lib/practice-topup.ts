@@ -8,10 +8,10 @@ import {
   Transaction,
 } from "@solana/web3.js";
 import bs58 from "bs58";
-import { PUBLIC_RPC_URLS } from "./network-constants";
+import { PRACTICE_TOPUP_TARGET_SOL, PUBLIC_RPC_URLS } from "./network-constants";
 import { isValidSolanaPubkey } from "./rail-presets";
 
-export const PRACTICE_TOPUP_TARGET_SOL = 0.08;
+export { PRACTICE_TOPUP_TARGET_SOL };
 export const PRACTICE_TOPUP_TARGET_LAMPORTS = Math.round(
   PRACTICE_TOPUP_TARGET_SOL * LAMPORTS_PER_SOL,
 );
@@ -149,9 +149,11 @@ export async function handlePracticeTopup(
   }
 
   const deltaLamports = PRACTICE_TOPUP_TARGET_LAMPORTS - currentLamports;
+  // Reserve cooldown slot before awaiting the transfer to prevent concurrent double-sends (TOCTOU).
+  const previousTimestamp = lastTopupByWallet.get(walletStr);
+  lastTopupByWallet.set(walletStr, now);
   try {
     const signature = await deps.transferLamports(sponsor, recipient, deltaLamports);
-    lastTopupByWallet.set(walletStr, now);
 
     return Response.json(
       {
@@ -165,6 +167,11 @@ export async function handlePracticeTopup(
       { status: 200, headers: { "cache-control": "no-store" } },
     );
   } catch {
+    if (previousTimestamp === undefined) {
+      lastTopupByWallet.delete(walletStr);
+    } else {
+      lastTopupByWallet.set(walletStr, previousTimestamp);
+    }
     return Response.json(
       { error: "Failed to transfer Devnet SOL from sponsor wallet." },
       { status: 502 },

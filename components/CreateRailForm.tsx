@@ -23,6 +23,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { AppShellNav } from "./AppShellNav";
 import { useRailBird } from "./RailBirdProvider";
 import { createBurnerSigningClient } from "@/lib/solana-config";
+import { PRACTICE_TOPUP_TARGET_SOL } from "@/lib/network-constants";
 import { DISCIPLINES, previewRailBirdName, type Discipline } from "@/lib/match-format";
 import {
   getRailPreset,
@@ -30,11 +31,22 @@ import {
   RAIL_PRESETS,
   resolveRailCreationParams,
   validateStreamUrl,
+  validateVenue,
   type RailPresetId,
 } from "@/lib/rail-presets";
 import { buildRailMetadataSignMessage } from "@/lib/metadata-signing";
 
-const PRACTICE_SOL_THRESHOLD = 0.08;
+function parsePositiveNumberInput(raw: string, label: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error(`${label} is required when Advanced overrides are enabled.`);
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw new Error(`${label} must be a positive number.`);
+  }
+  return num;
+}
 
 export function CreateRailForm() {
   const router = useRouter();
@@ -81,6 +93,7 @@ export function CreateRailForm() {
   );
 
   const streamValidation = useMemo(() => validateStreamUrl(streamUrl), [streamUrl]);
+  const venueValidation = useMemo(() => validateVenue(venue), [venue]);
 
   const disciplineOptions = useMemo(
     () => DISCIPLINES.map((d) => ({ value: d, label: d })),
@@ -129,15 +142,20 @@ export function CreateRailForm() {
       return;
     }
 
+    if (!venueValidation.ok) {
+      setErrorMessage(venueValidation.error);
+      return;
+    }
+
     let resolvedParams;
     try {
       const overrides = showAdvanced
         ? {
-            minTotal: Number(minTotalInput),
-            lpPct: Number(lpPctInput),
-            commitMins: Number(commitMinsInput),
-            matchMins: Number(matchMinsInput),
-            voidGraceMins: Number(voidGraceMinsInput),
+            minTotal: parsePositiveNumberInput(minTotalInput, "Minimum Pot"),
+            lpPct: parsePositiveNumberInput(lpPctInput, "AMM Liquidity Slice (%)"),
+            commitMins: parsePositiveNumberInput(commitMinsInput, "Opening Stakes Window"),
+            matchMins: parsePositiveNumberInput(matchMinsInput, "Live Match Window"),
+            voidGraceMins: parsePositiveNumberInput(voidGraceMinsInput, "Void Grace Window"),
             resolver: resolverInput.trim() || undefined,
           }
         : {};
@@ -155,7 +173,7 @@ export function CreateRailForm() {
     setIsSubmitting(true);
     try {
       // 1. Automatic Practice Mode SOL top-up when below 0.08 SOL rent threshold
-      if (isPracticeMode && balances.sol < PRACTICE_SOL_THRESHOLD) {
+      if (isPracticeMode && balances.sol < PRACTICE_TOPUP_TARGET_SOL) {
         setProgressMessage("Topping up Practice Mode Devnet SOL for Rail rent…");
         const topupRes = await fetch("/api/practice-topup", {
           method: "POST",
@@ -188,8 +206,7 @@ export function CreateRailForm() {
       });
 
       // 3. Optional signed metadata write (streamUrl / venue)
-      const trimmedVenue = venue.trim() || null;
-      if (streamValidation.url || trimmedVenue) {
+      if (streamValidation.url || venueValidation.venue) {
         setProgressMessage("Saving stream and venue metadata…");
         const timestamp = Date.now();
         const message = buildRailMetadataSignMessage({
@@ -197,7 +214,7 @@ export function CreateRailForm() {
           network,
           timestamp,
           streamUrl: streamValidation.url,
-          venue: trimmedVenue,
+          venue: venueValidation.venue,
           scoreA: null,
           scoreB: null,
           raceTarget: null,
@@ -217,7 +234,7 @@ export function CreateRailForm() {
             signature: bs58.encode(sigBytes),
             timestamp,
             streamUrl: streamValidation.url,
-            venue: trimmedVenue,
+            venue: venueValidation.venue,
           }),
         }).catch(() => undefined);
       }
@@ -323,14 +340,14 @@ export function CreateRailForm() {
 
                 <Grid columns={2} gap={4}>
                   <TextInput
-                    label="Player A (YES)"
+                    label="Player A"
                     value={playerA}
                     onChange={setPlayerA}
                     placeholder="e.g. Ronnie O'Sullivan"
                     isRequired
                   />
                   <TextInput
-                    label="Player B (NO)"
+                    label="Player B"
                     value={playerB}
                     onChange={setPlayerB}
                     placeholder="e.g. Judd Trump"
@@ -400,6 +417,11 @@ export function CreateRailForm() {
                       placeholder="e.g. York Barbican"
                       value={venue}
                       onChange={setVenue}
+                      status={
+                        !venueValidation.ok
+                          ? { type: "error", message: venueValidation.error }
+                          : undefined
+                      }
                     />
                   </Grid>
                 </VStack>
@@ -490,6 +512,7 @@ export function CreateRailForm() {
                       isSubmitting ||
                       !namePreview.isValid ||
                       !streamValidation.ok ||
+                      !venueValidation.ok ||
                       !isPracticeMode
                     }
                     onClick={() => void handleSubmit()}
