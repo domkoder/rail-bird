@@ -131,3 +131,29 @@ export async function fetchBoardEnrichment(
     return createEmptyBoardEnrichment(network, true);
   }
 }
+
+export async function fetchSingleRailEnrichment(
+  network: NetworkId,
+  pda: string,
+): Promise<SingleRailEnrichmentPayload> {
+  try {
+    const res = await fetch(
+      `/api/rails/${encodeURIComponent(pda)}/enrichment?network=${encodeURIComponent(network)}`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) {
+      return createEmptySingleRailEnrichment(network, pda, true);
+    }
+    const data = (await res.json()) as Partial<SingleRailEnrichmentPayload>;
+    return {
+      network,
+      pda,
+      degraded: Boolean(data.degraded),
+      verifiedResolvers: data.verifiedResolvers ?? {},
+      railMetadata: data.railMetadata ?? null,
+      oddsSnapshots: data.oddsSnapshots ?? [],
+    };
+  } catch {
+    return createEmptySingleRailEnrichment(network, pda, true);
+  }
+}

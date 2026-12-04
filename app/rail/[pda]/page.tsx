@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RailPageStub } from "@/components/RailPageStub";
+import { RailTerminal } from "@/components/RailTerminal";
 
 async function RailPageContent({
   params,
@@ -7,7 +7,7 @@ async function RailPageContent({
   params: Promise<{ pda: string }>;
 }) {
   const { pda } = await params;
-  return <RailPageStub pda={pda} />;
+  return <RailTerminal pda={pda} />;
 }
 
 export default function RailPage({

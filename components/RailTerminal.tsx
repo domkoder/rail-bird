@@ -1,0 +1,1020 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { PublicKey } from "@solana/web3.js";
+import { mapAnchorError, solscanTxUrl, type Side } from "@pm-amm/sdk";
+import { Layout, LayoutContent, LayoutHeader } from "@astryxdesign/core/Layout";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
+import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Link } from "@astryxdesign/core/Link";
+import { AppShellNav } from "./AppShellNav";
+import { RailSharePopover } from "./RailSharePopover";
+import { useRailBird } from "./RailBirdProvider";
+import {
+  createBurnerSigningClient,
+  createReadOnlyClient,
+  type NetworkId,
+} from "@/lib/solana-config";
+import {
+  createEmptySingleRailEnrichment,
+  fetchSingleRailEnrichment,
+  formatLiveFrameScore,
+  type SingleRailEnrichmentPayload,
+} from "@/lib/enrichment";
+import { formatCountdown, formatShortKey } from "@/lib/match-format";
+import {
+  fetchRailDetail,
+  toLifecycleStateInput,
+  type LoadedRailDetail,
+} from "@/lib/rail-detail";
+import {
+  LIVE_MODE_MAX_STAKE_USDC,
+  deriveRailActions,
+  validateOpeningStakeAmount,
+} from "@/lib/rail-lifecycle";
+
+function tokenColorForTone(
+  tone: "positive" | "warning" | "negative" | "neutral",
+): "green" | "orange" | "red" | "gray" {
+  if (tone === "positive") return "green";
+  if (tone === "warning") return "orange";
+  if (tone === "negative") return "red";
+  return "gray";
+}
+
+function formatUsdc(amount: number, symbol: string): string {
+  return `$${amount.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${symbol}`;
+}
+
+function formatActionError(err: unknown): string {
+  const mapped = mapAnchorError(err);
+  if (mapped) {
+    return `Solana program error ${mapped.code} (${mapped.name}): ${mapped.msg || ""}`;
+  }
+  return err instanceof Error ? err.message : "Transaction failed.";
+}
+
+interface RailFetchState {
+  network: NetworkId | null;
+  pda: string | null;
+  walletKey: string | null;
+  nonce: number;
+  detail: LoadedRailDetail | null;
+  enrichment: SingleRailEnrichmentPayload | null;
+  notFound: boolean;
+  error: string | null;
+}
+
+export function RailTerminal({ pda }: { pda: string }) {
+  const {
+    network,
+    networkConfig,
+    isPracticeMode,
+    burnerKeypair,
+    publicKey,
+    balances,
+    refreshBalances,
+  } = useRailBird();
+
+  const walletKeyStr = publicKey?.toBase58() ?? null;
+
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const [nowSecs, setNowSecs] = useState(() => Math.floor(Date.now() / 1000));
+  const [fetchState, setFetchState] = useState<RailFetchState>({
+    network: null,
+    pda: null,
+    walletKey: null,
+    nonce: -1,
+    detail: null,
+    enrichment: null,
+    notFound: false,
+    error: null,
+  });
+
+  const [stakeSide, setStakeSide] = useState<Side>("yes");
+  const [stakeAmountInput, setStakeAmountInput] = useState("10");
+  const [resolveSide, setResolveSide] = useState<Side>("yes");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionLabel, setActionLabel] = useState<string | null>(null);
+  const [txSuccess, setTxSuccess] = useState<{ message: string; signature: string } | null>(
+    null,
+  );
+  const [txError, setTxError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNowSecs(Math.floor(Date.now() / 1000));
+    }, 5_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const client = createReadOnlyClient(network);
+        const [detail, enrichment] = await Promise.all([
+          fetchRailDetail(client, pda, publicKey),
+          fetchSingleRailEnrichment(network, pda),
+        ]);
+        if (cancelled) return;
+        setFetchState({
+          network,
+          pda,
+          walletKey: walletKeyStr,
+          nonce: refreshNonce,
+          detail,
+          enrichment,
+          notFound: detail === null,
+          error: null,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        setFetchState({
+          network,
+          pda,
+          walletKey: walletKeyStr,
+          nonce: refreshNonce,
+          detail: null,
+          enrichment: createEmptySingleRailEnrichment(network, pda, true),
+          notFound: false,
+          error: err instanceof Error ? err.message : "Failed to load Rail from Solana.",
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [network, pda, publicKey, walletKeyStr, refreshNonce]);
+
+  const isLoading =
+    fetchState.network !== network ||
+    fetchState.pda !== pda ||
+    fetchState.walletKey !== walletKeyStr ||
+    fetchState.nonce !== refreshNonce;
+
+  const detail = fetchState.pda === pda && fetchState.network === network ? fetchState.detail : null;
+  const enrichment =
+    fetchState.pda === pda && fetchState.network === network && fetchState.enrichment
+      ? fetchState.enrichment
+      : createEmptySingleRailEnrichment(network, pda, false);
+
+  const actions = useMemo(() => {
+    if (!detail) return null;
+    return deriveRailActions(toLifecycleStateInput(detail, walletKeyStr, nowSecs));
+  }, [detail, walletKeyStr, nowSecs]);
+
+  const resolverPubkey = detail?.vault.resolver.toBase58() ?? "";
+  const verifiedResolver = useMemo(() => {
+    if (!resolverPubkey) return null;
+    const candidate = enrichment.verifiedResolvers[resolverPubkey];
+    return candidate && candidate.isActive ? candidate : null;
+  }, [enrichment.verifiedResolvers, resolverPubkey]);
+
+  const liveFrameScore = useMemo(
+    () => formatLiveFrameScore(enrichment.railMetadata),
+    [enrichment.railMetadata],
+  );
+
+  function requireSigningClient() {
+    if (!isPracticeMode || !burnerKeypair || !publicKey) {
+      throw new Error(
+        isPracticeMode
+          ? "Practice Mode burner wallet is still initializing. Wait a moment and retry."
+          : "Live Mode wallet signing is coming in #8. Switch to Practice Mode to sign on Devnet.",
+      );
+    }
+    return createBurnerSigningClient(network, burnerKeypair);
+  }
+
+  async function runTxAction(
+    label: string,
+    fn: (client: ReturnType<typeof createBurnerSigningClient>, vaultPda: PublicKey) => Promise<string>,
+    successMessage: string,
+  ) {
+    setTxError(null);
+    setTxSuccess(null);
+    setIsSubmitting(true);
+    setActionLabel(label);
+    try {
+      const client = requireSigningClient();
+      const vaultPda = new PublicKey(pda);
+      const signature = await fn(client, vaultPda);
+      setTxSuccess({ message: successMessage, signature });
+      await refreshBalances();
+      setRefreshNonce((n) => n + 1);
+    } catch (err) {
+      setTxError(formatActionError(err));
+    } finally {
+      setIsSubmitting(false);
+      setActionLabel(null);
+    }
+  }
+
+  async function handleCommitOpeningStake() {
+    if (!detail) return;
+    const validation = validateOpeningStakeAmount({
+      rawAmount: stakeAmountInput,
+      walletUsdcBalance: balances.usdc,
+      isLiveMode: !isPracticeMode,
+    });
+    if (!validation.ok) {
+      setTxError(validation.error);
+      return;
+    }
+    const chosenPlayer =
+      stakeSide === "yes" ? detail.match.playerA : detail.match.playerB;
+    await runTxAction(
+      "Placing Opening Stake…",
+      (client, vaultPda) =>
+        client.send.betCommit(vaultPda, stakeSide, validation.amountUsdc),
+      `Locked ${formatUsdc(validation.amountUsdc, networkConfig.usdcSymbol)} Opening Stake on ${chosenPlayer}.`,
+    );
+  }
+
+  async function handleLaunchLiveTrading() {
+    await runTxAction(
+      "Launching Live Trading…",
+      async (client, vaultPda) => {
+        const res = await client.send.launchBetVault(vaultPda);
+        return res.signature;
+      },
+      "Live Trading launched on Solana.",
+    );
+  }
+
+  async function handleRefundOpeningStake() {
+    await runTxAction(
+      "Refunding Opening Stake…",
+      (client, vaultPda) => client.send.refundBet(vaultPda),
+      "Opening Stake refunded to your wallet.",
+    );
+  }
+
+  async function handleResolveWinner() {
+    if (!detail) return;
+    const winnerName =
+      resolveSide === "yes" ? detail.match.playerA : detail.match.playerB;
+    await runTxAction(
+      "Resolving Winner…",
+      (client, vaultPda) => client.send.resolveBetVault(vaultPda, resolveSide),
+      `Declared ${winnerName} as the Match winner.`,
+    );
+  }
+
+  async function handleSettlePool() {
+    await runTxAction(
+      "Settling Pool…",
+      (client, vaultPda) => client.send.settleBetVault(vaultPda),
+      "Pool settled. Opening Stake payouts are now unlocked for claiming.",
+    );
+  }
+
+  async function handleVoidAndRefund() {
+    await runTxAction(
+      "Voiding Rail…",
+      (client, vaultPda) => client.send.voidBetVault(vaultPda),
+      "Rail voided. Opening Stakes can now be claimed for pro-rata refund.",
+    );
+  }
+
+  async function handleClaimOpeningStake() {
+    await runTxAction(
+      "Claiming Opening Stake Payout…",
+      (client, vaultPda) => client.send.claimBet(vaultPda),
+      "Opening Stake payout claimed.",
+    );
+  }
+
+  async function handleClaimOutcomeShares() {
+    if (!detail?.marketPda) return;
+    const marketPda = new PublicKey(detail.marketPda);
+    await runTxAction(
+      "Claiming Outcome Share Winnings…",
+      (client) => client.send.claimWinnings(marketPda),
+      "Winning Outcome Shares redeemed for collateral.",
+    );
+  }
+
+  const quickStakeAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
+  const winnerLabel =
+    detail && actions
+      ? actions.effectiveWinningSide === 1
+        ? detail.match.playerA
+        : actions.effectiveWinningSide === 2
+          ? detail.match.playerB
+          : null
+      : null;
+
+  return (
+    <Layout
+      contentWidth={1080}
+      header={
+        <LayoutHeader>
+          <AppShellNav />
+        </LayoutHeader>
+      }
+      content={
+        <LayoutContent role="main" padding={6}>
+          <VStack gap={6}>
+            <HStack gap={3} align="center" justify="between" wrap="wrap">
+              <Button label="Back to Main Board" variant="secondary" href="/" />
+              <HStack gap={2} align="center">
+                <Button
+                  label="Refresh"
+                  variant="secondary"
+                  isDisabled={isLoading || isSubmitting}
+                  onClick={() => setRefreshNonce((n) => n + 1)}
+                />
+                <RailSharePopover pda={pda} cluster={networkConfig.solscanCluster} />
+              </HStack>
+            </HStack>
+
+            {isLoading && !detail ? (
+              <Card>
+                <HStack gap={3} align="center" justify="center" padding={6}>
+                  <Spinner size="md" />
+                  <Text color="secondary">
+                    Loading Rail state from Solana {networkConfig.clusterLabel}…
+                  </Text>
+                </HStack>
+              </Card>
+            ) : fetchState.error ? (
+              <Banner
+                status="error"
+                title="Unable to load Rail"
+                description={fetchState.error}
+              />
+            ) : fetchState.notFound || !detail || !actions ? (
+              <EmptyState
+                title="Rail not found on-chain"
+                description={`No Rail account exists at ${pda} on Solana ${networkConfig.clusterLabel}.`}
+                actions={<Button label="Return to Main Board" variant="primary" href="/" />}
+              />
+            ) : (
+              <VStack gap={6}>
+                {/* Match Header */}
+                <Card>
+                  <VStack gap={4}>
+                    <HStack gap={2} align="center" justify="between" wrap="wrap">
+                      <HStack gap={2} align="center" wrap="wrap">
+                        <Token label={detail.match.discipline} size="sm" color="blue" />
+                        <Token label={detail.match.race} size="sm" color="gray" />
+                        <Token
+                          label={actions.phaseLabel}
+                          size="sm"
+                          color={tokenColorForTone(actions.phaseTone)}
+                        />
+                        <Token
+                          label={`${networkConfig.label} · ${networkConfig.usdcSymbol}`}
+                          size="sm"
+                          color={isPracticeMode ? "blue" : "orange"}
+                        />
+                      </HStack>
+                      {verifiedResolver ? (
+                        <Token
+                          label={`Verified Resolver · ${verifiedResolver.displayName}`}
+                          size="sm"
+                          color="green"
+                        />
+                      ) : (
+                        <Token label="Community Rail" size="sm" color="orange" />
+                      )}
+                    </HStack>
+
+                    <VStack gap={1}>
+                      <Heading level={1}>{detail.match.displayTitle}</Heading>
+                      <HStack gap={3} align="center" wrap="wrap">
+                        {verifiedResolver ? (
+                          <Text type="supporting" color="secondary">
+                            Verified Resolver: {verifiedResolver.displayName} ({verifiedResolver.role})
+                            {verifiedResolver.xHandle ? ` · ${verifiedResolver.xHandle}` : ""}
+                          </Text>
+                        ) : (
+                          <Text type="supporting" color="secondary">
+                            Resolver: {formatShortKey(resolverPubkey)}
+                          </Text>
+                        )}
+                        {enrichment.railMetadata?.venue ? (
+                          <Text type="supporting" color="secondary">
+                            Venue: {enrichment.railMetadata.venue}
+                          </Text>
+                        ) : null}
+                        {liveFrameScore ? (
+                          <Token label={`Frame Score ${liveFrameScore}`} size="sm" color="purple" />
+                        ) : null}
+                      </HStack>
+                    </VStack>
+
+                    {!verifiedResolver ? (
+                      <Banner
+                        status="warning"
+                        title="Community Rail — Unverified Resolver"
+                        description={`This permissionless Rail is resolved by ${formatShortKey(resolverPubkey)}, who is not a RailBird Verified Resolver. Only stake with a Resolver you trust.`}
+                      />
+                    ) : null}
+
+                    {txSuccess ? (
+                      <Banner
+                        status="success"
+                        title={txSuccess.message}
+                        endContent={
+                          <Link
+                            href={solscanTxUrl(txSuccess.signature, networkConfig.solscanCluster)}
+                            isExternalLink
+                          >
+                            View tx
+                          </Link>
+                        }
+                      />
+                    ) : null}
+
+                    {txError ? (
+                      <Banner
+                        status="error"
+                        title="Action failed"
+                        description={txError}
+                      />
+                    ) : null}
+                  </VStack>
+                </Card>
+
+                {/* Odds & Opening Stake Escrow Overview */}
+                <Card>
+                  <VStack gap={4}>
+                    <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                      <VStack gap={0.5}>
+                        <Text type="label" weight="semibold">
+                          {detail.match.playerA}
+                        </Text>
+                        <Text size="lg" weight="bold">
+                          {detail.odds.yesPct}%
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          Opening Stakes: {formatUsdc(detail.yesTotalUsdc, networkConfig.usdcSymbol)}
+                        </Text>
+                      </VStack>
+
+                      <VStack gap={0.5} align="center">
+                        <Text type="supporting" color="secondary">
+                          {detail.odds.source === "live-pool"
+                            ? "Live Trading Odds"
+                            : "Implied Opening Odds"}
+                        </Text>
+                        <Text weight="semibold">
+                          Total Pot: {formatUsdc(actions.totalPotUsdc, networkConfig.usdcSymbol)}
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          Min Pot: {formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)} ·{" "}
+                          {detail.vault.commitCount} staker{detail.vault.commitCount === 1 ? "" : "s"}
+                        </Text>
+                      </VStack>
+
+                      <VStack gap={0.5} align="end">
+                        <Text type="label" weight="semibold">
+                          {detail.match.playerB}
+                        </Text>
+                        <Text size="lg" weight="bold">
+                          {detail.odds.noPct}%
+                        </Text>
+                        <Text type="supporting" color="secondary">
+                          Opening Stakes: {formatUsdc(detail.noTotalUsdc, networkConfig.usdcSymbol)}
+                        </Text>
+                      </VStack>
+                    </HStack>
+
+                    <ProgressBar
+                      label={`Odds split between ${detail.match.playerA} and ${detail.match.playerB}`}
+                      isLabelHidden
+                      value={detail.odds.yesPct}
+                      max={100}
+                      variant="accent"
+                    />
+
+                    <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                      <Text type="supporting" color="secondary">
+                        {actions.phase === "opening-stakes"
+                          ? `Opening Stakes close in ${formatCountdown(detail.vault.commitEndTs.toNumber(), nowSecs)}`
+                          : actions.phase === "live-trading"
+                            ? `Match window ends in ${formatCountdown(detail.vault.marketEndTs.toNumber(), nowSecs)}`
+                            : actions.phase === "awaiting-resolution"
+                              ? actions.canVoid
+                                ? "Void grace window elapsed — permissionless Void & Refund is open"
+                                : `Void & Refund unlocks in ${formatCountdown(actions.voidOpensAtTs, nowSecs)}`
+                              : winnerLabel
+                                ? `Declared Winner: ${winnerLabel}`
+                                : actions.phaseLabel}
+                      </Text>
+                      <Text type="supporting" color="secondary">
+                        Liquidity Slice: {(detail.vault.lpBps / 100).toFixed(0)}%
+                      </Text>
+                    </HStack>
+                  </VStack>
+                </Card>
+
+                {/* Main Lifecycle Workspace */}
+                <Grid columns={2} gap={6}>
+                  {/* Left Column: Active Phase Controls */}
+                  <VStack gap={4}>
+                    {/* Phase 1: Opening Stakes */}
+                    {actions.phase === "opening-stakes" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 1 · Place Opening Stake</Heading>
+
+                          <Banner
+                            status="info"
+                            title="Opening Stakes remain locked until settlement"
+                            description="Opening Stakes seed initial odds and live liquidity. They stay locked in escrow until final settlement and earn a pro-rata share of live trading fees."
+                          />
+
+                          <VStack gap={2}>
+                            <Text type="label" weight="semibold">
+                              Choose Player
+                            </Text>
+                            <SegmentedControl
+                              label="Opening Stake player selection"
+                              layout="fill"
+                              value={stakeSide}
+                              onChange={(val) => {
+                                if (val === "yes" || val === "no") setStakeSide(val);
+                              }}
+                            >
+                              <SegmentedControlItem
+                                value="yes"
+                                label={`${detail.match.playerA} (${detail.odds.yesPct}%)`}
+                              />
+                              <SegmentedControlItem
+                                value="no"
+                                label={`${detail.match.playerB} (${detail.odds.noPct}%)`}
+                              />
+                            </SegmentedControl>
+                          </VStack>
+
+                          <VStack gap={2}>
+                            <TextInput
+                              label={`Opening Stake Amount (${networkConfig.usdcSymbol})`}
+                              value={stakeAmountInput}
+                              onChange={setStakeAmountInput}
+                              placeholder="10"
+                            />
+                            <Text type="supporting" color="secondary">
+                              {isPracticeMode
+                                ? `Available: ${formatUsdc(balances.usdc, networkConfig.usdcSymbol)} (min $1)`
+                                : `Available: ${formatUsdc(balances.usdc, networkConfig.usdcSymbol)} · Live Mode cap $${LIVE_MODE_MAX_STAKE_USDC}`}
+                            </Text>
+                            <HStack gap={2} wrap="wrap">
+                              {quickStakeAmounts.map((amt) => (
+                                <Button
+                                  key={amt}
+                                  label={`$${amt}`}
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => setStakeAmountInput(String(amt))}
+                                />
+                              ))}
+                            </HStack>
+                          </VStack>
+
+                          {!actions.canCommitOpeningStake && actions.commitDisabledReason ? (
+                            <Banner
+                              status="warning"
+                              title="Opening Stakes unavailable"
+                              description={actions.commitDisabledReason}
+                            />
+                          ) : null}
+
+                          <Button
+                            label={
+                              isSubmitting && actionLabel
+                                ? actionLabel
+                                : `Lock Opening Stake on ${stakeSide === "yes" ? detail.match.playerA : detail.match.playerB}`
+                            }
+                            variant="primary"
+                            isDisabled={!actions.canCommitOpeningStake || isSubmitting}
+                            onClick={() => void handleCommitOpeningStake()}
+                          />
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {/* Phase 2: Launch Live Trading or Refund Opening Stake */}
+                    {actions.phase === "ready-to-launch" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 2 · Launch Live Trading</Heading>
+                          <Text color="secondary">
+                            The Opening Stakes window has closed and the minimum pot of{" "}
+                            {formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)} is met
+                            with stakes on both players. Launch Live Trading to open the dynamic
+                            live odds pool.
+                          </Text>
+
+                          {!actions.canLaunch && actions.launchDisabledReason ? (
+                            <Banner
+                              status="info"
+                              title="Waiting for Creator or Resolver"
+                              description={actions.launchDisabledReason}
+                            />
+                          ) : null}
+
+                          <Button
+                            label={
+                              isSubmitting && actionLabel
+                                ? actionLabel
+                                : "Launch Live Trading"
+                            }
+                            variant="primary"
+                            isDisabled={!actions.canLaunch || isSubmitting}
+                            onClick={() => void handleLaunchLiveTrading()}
+                          />
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {actions.phase === "refunding" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 2 · Refund Opening Stake</Heading>
+                          <Banner
+                            status="warning"
+                            title="Rail did not launch"
+                            description={
+                              !actions.minPotMet
+                                ? `Minimum pot (${formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)}) was not met before the Opening Stakes window closed. Anyone with an Opening Stake can refund permissionlessly.`
+                                : !actions.hasValidTwoSidedOdds
+                                  ? "Opening Stakes were not placed on both players within [1%, 99%] odds. Anyone with an Opening Stake can refund permissionlessly."
+                                  : "This Rail is in Refunding state. Claim your full Opening Stake refund below."
+                            }
+                          />
+
+                          <Button
+                            label={
+                              isSubmitting && actionLabel
+                                ? actionLabel
+                                : "Refund Opening Stake"
+                            }
+                            variant="primary"
+                            isDisabled={!actions.canRefundOpeningStake || isSubmitting}
+                            onClick={() => void handleRefundOpeningStake()}
+                          />
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {/* Phase 3: Live Trading Active */}
+                    {actions.phase === "live-trading" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 3 · Live Trading Active</Heading>
+                          <Banner
+                            status="info"
+                            title="Live pool is open"
+                            description="Opening Stakes are locked in escrow seeding live liquidity and earning trading fees until settlement. Live Buy / Cash Out / 0%-fee Flip controls are wired in #6."
+                          />
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {/* Phase 4: Resolve Winner, Settle Pool, Void & Refund, Claim Payout */}
+                    {actions.phase === "awaiting-resolution" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 4 · Resolve Match Winner</Heading>
+
+                          {actions.canResolve ? (
+                            <VStack gap={3}>
+                              <Text color="secondary">
+                                The Match window has ended. As the designated Resolver, select the
+                                official winning player to settle this Rail.
+                              </Text>
+                              <SegmentedControl
+                                label="Select Match winner"
+                                layout="fill"
+                                value={resolveSide}
+                                onChange={(val) => {
+                                  if (val === "yes" || val === "no") setResolveSide(val);
+                                }}
+                              >
+                                <SegmentedControlItem
+                                  value="yes"
+                                  label={`${detail.match.playerA} Won`}
+                                />
+                                <SegmentedControlItem
+                                  value="no"
+                                  label={`${detail.match.playerB} Won`}
+                                />
+                              </SegmentedControl>
+                              <Button
+                                label={
+                                  isSubmitting && actionLabel
+                                    ? actionLabel
+                                    : `Resolve Winner: ${resolveSide === "yes" ? detail.match.playerA : detail.match.playerB}`
+                                }
+                                variant="primary"
+                                isDisabled={isSubmitting}
+                                onClick={() => void handleResolveWinner()}
+                              />
+                            </VStack>
+                          ) : (
+                            <Banner
+                              status="info"
+                              title="Awaiting Resolver decision"
+                              description={`Only the designated Resolver (${verifiedResolver ? verifiedResolver.displayName : formatShortKey(resolverPubkey)}) can declare the Match winner.`}
+                            />
+                          )}
+
+                          <Divider />
+
+                          <VStack gap={2}>
+                            <Heading level={3}>Permissionless Void & Refund Protection</Heading>
+                            <Text type="supporting" color="secondary">
+                              {actions.canVoid
+                                ? "The Resolver missed the void grace window. Anyone can void this Rail now to unlock pro-rata refunds for all Opening Stakes."
+                                : `If the Resolver does not resolve in time, permissionless Void & Refund unlocks in ${formatCountdown(actions.voidOpensAtTs, nowSecs)}.`}
+                            </Text>
+                            <Button
+                              label={
+                                isSubmitting && actionLabel
+                                  ? actionLabel
+                                  : "Void & Refund"
+                              }
+                              variant="secondary"
+                              isDisabled={!actions.canVoid || isSubmitting}
+                              onClick={() => void handleVoidAndRefund()}
+                            />
+                          </VStack>
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {actions.phase === "awaiting-settlement" ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 4 · Settle Pool</Heading>
+                          <Banner
+                            status="success"
+                            title={`Winner Declared: ${winnerLabel ?? "Resolved"}`}
+                            description="Anyone can trigger Settle Pool to withdraw live pool liquidity and accrued trading fees back into escrow so Opening Stake winners can claim."
+                          />
+                          <Button
+                            label={
+                              isSubmitting && actionLabel
+                                ? actionLabel
+                                : "Settle Pool"
+                            }
+                            variant="primary"
+                            isDisabled={!actions.canSettle || isSubmitting}
+                            onClick={() => void handleSettlePool()}
+                          />
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {actions.phase === "settled" ||
+                    actions.phase === "voided" ||
+                    actions.canClaimOutcomeShares ? (
+                      <Card>
+                        <VStack gap={4}>
+                          <Heading level={2}>Phase 4 · Claim Payout</Heading>
+
+                          {actions.phase === "voided" ? (
+                            <Banner
+                              status="warning"
+                              title="Rail Voided — Pro-Rata Refund Available"
+                              description="All Opening Stake participants can claim a pro-rata refund from the Rail escrow."
+                            />
+                          ) : actions.phase === "settled" ? (
+                            <Banner
+                              status="success"
+                              title={`Rail Settled · ${winnerLabel ?? "Winner"} Won`}
+                              description={`Final Opening Stake payout pool: ${formatUsdc(detail.payoutPoolUsdc, networkConfig.usdcSymbol)}.`}
+                            />
+                          ) : null}
+
+                          {actions.phase === "settled" || actions.phase === "voided" ? (
+                            <VStack gap={2}>
+                              <Text type="label" weight="semibold">
+                                Opening Stake Claim
+                              </Text>
+                              {actions.canClaimOpeningStake ? (
+                                <VStack gap={2}>
+                                  <Text color="secondary">
+                                    Estimated Opening Stake payout:{" "}
+                                    {formatUsdc(
+                                      actions.openingStakeClaimEstimateUsdc,
+                                      networkConfig.usdcSymbol,
+                                    )}
+                                  </Text>
+                                  <Button
+                                    label={
+                                      isSubmitting && actionLabel
+                                        ? actionLabel
+                                        : actions.phase === "voided"
+                                          ? "Claim Void Refund"
+                                          : "Claim Opening Stake Payout"
+                                    }
+                                    variant="primary"
+                                    isDisabled={isSubmitting}
+                                    onClick={() => void handleClaimOpeningStake()}
+                                  />
+                                </VStack>
+                              ) : (
+                                <Text type="supporting" color="secondary">
+                                  No unclaimed Opening Stake position for your wallet.
+                                </Text>
+                              )}
+                            </VStack>
+                          ) : null}
+
+                          {detail.marketPda ? (
+                            <>
+                              <Divider />
+                              <VStack gap={2}>
+                                <Text type="label" weight="semibold">
+                                  Outcome Share Claim
+                                </Text>
+                                {actions.canClaimOutcomeShares ? (
+                                  <VStack gap={2}>
+                                    <Text color="secondary">
+                                      Winning Outcome Shares redeemable 1:1:{" "}
+                                      {formatUsdc(
+                                        actions.winningOutcomeSharesUsdc,
+                                        networkConfig.usdcSymbol,
+                                      )}
+                                    </Text>
+                                    <Button
+                                      label={
+                                        isSubmitting && actionLabel
+                                          ? actionLabel
+                                          : "Claim Outcome Share Payout"
+                                      }
+                                      variant="primary"
+                                      isDisabled={isSubmitting}
+                                      onClick={() => void handleClaimOutcomeShares()}
+                                    />
+                                  </VStack>
+                                ) : (
+                                  <Text type="supporting" color="secondary">
+                                    No winning Outcome Shares to claim for your wallet.
+                                  </Text>
+                                )}
+                              </VStack>
+                            </>
+                          ) : null}
+                        </VStack>
+                      </Card>
+                    ) : null}
+                  </VStack>
+
+                  {/* Right Column: User Position & Rail Details */}
+                  <VStack gap={4}>
+                    {/* User Locked Opening Stake Position Card */}
+                    <Card>
+                      <VStack gap={3}>
+                        <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                          <Heading level={2}>Your Locked Opening Stake</Heading>
+                          <Token
+                            label={
+                              detail.userYesStakeUsdc + detail.userNoStakeUsdc > 0
+                                ? actions.phase === "settled" || actions.phase === "voided"
+                                  ? "Claimable"
+                                  : actions.phase === "refunding"
+                                    ? "Refundable"
+                                    : "Locked in Escrow"
+                                : "No Position"
+                            }
+                            size="sm"
+                            color={
+                              detail.userYesStakeUsdc + detail.userNoStakeUsdc > 0
+                                ? "blue"
+                                : "gray"
+                            }
+                          />
+                        </HStack>
+
+                        {detail.userYesStakeUsdc + detail.userNoStakeUsdc > 0 ? (
+                          <VStack gap={2}>
+                            <HStack justify="between" align="center">
+                              <Text color="secondary">{detail.match.playerA}</Text>
+                              <Text weight="semibold">
+                                {formatUsdc(detail.userYesStakeUsdc, networkConfig.usdcSymbol)}
+                              </Text>
+                            </HStack>
+                            <HStack justify="between" align="center">
+                              <Text color="secondary">{detail.match.playerB}</Text>
+                              <Text weight="semibold">
+                                {formatUsdc(detail.userNoStakeUsdc, networkConfig.usdcSymbol)}
+                              </Text>
+                            </HStack>
+                            <Divider />
+                            <HStack justify="between" align="center">
+                              <Text weight="semibold">Total Locked</Text>
+                              <Text weight="bold">
+                                {formatUsdc(
+                                  detail.userYesStakeUsdc + detail.userNoStakeUsdc,
+                                  networkConfig.usdcSymbol,
+                                )}
+                              </Text>
+                            </HStack>
+                            <Text type="supporting" color="secondary">
+                              Locked in escrow until settlement — earns a pro-rata share of live
+                              trading fees.
+                            </Text>
+                          </VStack>
+                        ) : (
+                          <Text color="secondary">
+                            You have no Opening Stake locked on this Rail.
+                          </Text>
+                        )}
+                      </VStack>
+                    </Card>
+
+                    {/* User Outcome Shares Card (when launched) */}
+                    {detail.vault.launched ? (
+                      <Card>
+                        <VStack gap={3}>
+                          <HStack justify="between" align="center" wrap="wrap" gap={2}>
+                            <Heading level={2}>Your Outcome Shares</Heading>
+                            <Token label="Tradeable" size="sm" color="green" />
+                          </HStack>
+                          <HStack justify="between" align="center">
+                            <Text color="secondary">{detail.match.playerA} Shares</Text>
+                            <Text weight="semibold">
+                              {detail.userYesSharesUsdc.toFixed(2)}
+                            </Text>
+                          </HStack>
+                          <HStack justify="between" align="center">
+                            <Text color="secondary">{detail.match.playerB} Shares</Text>
+                            <Text weight="semibold">
+                              {detail.userNoSharesUsdc.toFixed(2)}
+                            </Text>
+                          </HStack>
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {/* Rail Escrow Details */}
+                    <Card>
+                      <VStack gap={2}>
+                        <Heading level={3}>Rail Escrow Details</Heading>
+                        <HStack justify="between" align="center">
+                          <Text type="supporting" color="secondary">
+                            Rail PDA
+                          </Text>
+                          <Text type="code">{formatShortKey(detail.pda)}</Text>
+                        </HStack>
+                        <HStack justify="between" align="center">
+                          <Text type="supporting" color="secondary">
+                            Creator
+                          </Text>
+                          <Text type="code">
+                            {formatShortKey(detail.vault.authority.toBase58())}
+                          </Text>
+                        </HStack>
+                        <HStack justify="between" align="center">
+                          <Text type="supporting" color="secondary">
+                            Resolver
+                          </Text>
+                          <Text type="code">
+                            {verifiedResolver
+                              ? verifiedResolver.displayName
+                              : formatShortKey(resolverPubkey)}
+                          </Text>
+                        </HStack>
+                        <HStack justify="between" align="center">
+                          <Text type="supporting" color="secondary">
+                            Void Grace Window
+                          </Text>
+                          <Text type="supporting">
+                            {Math.round(detail.vault.voidGraceSecs.toNumber() / 60)} min
+                          </Text>
+                        </HStack>
+                      </VStack>
+                    </Card>
+                  </VStack>
+                </Grid>
+              </VStack>
+            )}
+          </VStack>
+        </LayoutContent>
+      }
+    />
+  );
+}

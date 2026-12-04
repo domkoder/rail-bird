@@ -194,7 +194,7 @@ test("Create Rail supports presets, 64-byte validation, Advanced overrides, auto
   await page.getByRole("button", { name: "Create Rail on Devnet" }).click();
 
   await page.waitForURL(/\/rail\/[1-9A-HJ-NP-Za-km-z]{32,44}$/);
-  await expect(page.getByRole("heading", { name: "Rail Terminal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share & QR" })).toBeVisible();
   expect(captured.topupCalled).toBe(true);
   expect(captured.topupBody?.network).toBe("devnet");
   expect(captured.metadataCalled).toBe(true);
