@@ -157,3 +157,48 @@ export async function fetchSingleRailEnrichment(
     return createEmptySingleRailEnrichment(network, pda, true);
   }
 }
+
+export interface RecordRailSnapshotParams {
+  network: NetworkId;
+  pda: string;
+  txSignature: string;
+  eventType: OddsSnapshotEventType;
+  tradeSide?: OddsSnapshotTradeSide | null;
+  tradeAmountUsdc?: number | null;
+}
+
+export async function recordRailSnapshot(
+  params: RecordRailSnapshotParams,
+): Promise<{ ok: boolean; deduplicated?: boolean; snapshot?: OddsSnapshot | null }> {
+  try {
+    const res = await fetch(
+      `/api/rails/${encodeURIComponent(params.pda)}/snapshot`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          network: params.network,
+          txSignature: params.txSignature,
+          eventType: params.eventType,
+          tradeSide: params.tradeSide ?? null,
+          tradeAmountUsdc: params.tradeAmountUsdc ?? null,
+        }),
+      },
+    );
+    if (!res.ok) {
+      return { ok: false };
+    }
+    const data = (await res.json()) as {
+      ok?: boolean;
+      deduplicated?: boolean;
+      snapshot?: OddsSnapshot | null;
+    };
+    return {
+      ok: Boolean(data.ok),
+      deduplicated: data.deduplicated,
+      snapshot: data.snapshot ?? null,
+    };
+  } catch {
+    return { ok: false };
+  }
+}

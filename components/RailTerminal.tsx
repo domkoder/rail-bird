@@ -21,6 +21,7 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Link } from "@astryxdesign/core/Link";
 import { AppShellNav } from "./AppShellNav";
+import { LiveTradePanel } from "./LiveTradePanel";
 import { RailSharePopover } from "./RailSharePopover";
 import { useRailBird } from "./RailBirdProvider";
 import {
@@ -32,8 +33,15 @@ import {
   createEmptySingleRailEnrichment,
   fetchSingleRailEnrichment,
   formatLiveFrameScore,
+  recordRailSnapshot,
+  type OddsSnapshotEventType,
+  type OddsSnapshotTradeSide,
   type SingleRailEnrichmentPayload,
 } from "@/lib/enrichment";
+import {
+  estimateOutcomeShareCashOut,
+  type LiveTradeQuote,
+} from "@/lib/live-trading";
 import { formatCountdown, formatShortKey } from "@/lib/match-format";
 import {
   fetchRailDetail,
@@ -192,6 +200,16 @@ export function RailTerminal({ pda }: { pda: string }) {
     [enrichment.railMetadata],
   );
 
+  const shareValuation = useMemo(() => {
+    if (!detail) return null;
+    return estimateOutcomeShareCashOut(
+      detail.market,
+      detail.userYesSharesUsdc,
+      detail.userNoSharesUsdc,
+      nowSecs,
+    );
+  }, [detail, nowSecs]);
+
   function requireSigningClient() {
     if (!isPracticeMode || !burnerKeypair || !publicKey) {
       throw new Error(
@@ -207,6 +225,11 @@ export function RailTerminal({ pda }: { pda: string }) {
     label: string,
     fn: (client: ReturnType<typeof createBurnerSigningClient>, vaultPda: PublicKey) => Promise<string>,
     successMessage: string,
+    snapshotMeta?: {
+      eventType: OddsSnapshotEventType;
+      tradeSide?: OddsSnapshotTradeSide | null;
+      tradeAmountUsdc?: number | null;
+    },
   ) {
     setTxError(null);
     setTxSuccess(null);
@@ -216,6 +239,16 @@ export function RailTerminal({ pda }: { pda: string }) {
       const client = requireSigningClient();
       const vaultPda = new PublicKey(pda);
       const signature = await fn(client, vaultPda);
+      if (snapshotMeta) {
+        await recordRailSnapshot({
+          network,
+          pda,
+          txSignature: signature,
+          eventType: snapshotMeta.eventType,
+          tradeSide: snapshotMeta.tradeSide ?? null,
+          tradeAmountUsdc: snapshotMeta.tradeAmountUsdc ?? null,
+        });
+      }
       setTxSuccess({ message: successMessage, signature });
       await refreshBalances();
       setRefreshNonce((n) => n + 1);
@@ -256,6 +289,57 @@ export function RailTerminal({ pda }: { pda: string }) {
         return res.signature;
       },
       "Live Trading launched on Solana.",
+      { eventType: "launch" },
+    );
+  }
+
+  async function handleExecuteLiveTrade(quote: LiveTradeQuote, chosenSide: Side) {
+    if (!detail?.marketPda) return;
+    const marketPda = new PublicKey(detail.marketPda);
+    const playerName = chosenSide === "yes" ? detail.match.playerA : detail.match.playerB;
+    const oppositePlayer = chosenSide === "yes" ? detail.match.playerB : detail.match.playerA;
+
+    if (quote.mode === "redeem") {
+      await runTxAction(
+        "Redeeming Paired Shares…",
+        (client) => client.send.redeemPair(marketPda, quote.amountInMicro),
+        `Redeemed ${quote.amountIn.toFixed(2)} paired Outcome Shares 1:1 for ${formatUsdc(quote.estimatedOut, networkConfig.usdcSymbol)}.`,
+        {
+          eventType: "trade",
+          tradeSide: null,
+          tradeAmountUsdc: quote.snapshotTradeAmountUsdc,
+        },
+      );
+      return;
+    }
+
+    if (!quote.direction) return;
+    const direction = quote.direction;
+
+    const actionText =
+      quote.mode === "buy"
+        ? "Buying Outcome Shares…"
+        : quote.mode === "sell"
+          ? "Cashing Out Outcome Shares…"
+          : "Flipping Outcome Shares (0% Fee)…";
+
+    const successText =
+      quote.mode === "buy"
+        ? `Bought ~${quote.estimatedOut.toFixed(2)} ${playerName} Outcome Shares for ${formatUsdc(quote.amountIn, networkConfig.usdcSymbol)}.`
+        : quote.mode === "sell"
+          ? `Cashed out ${quote.amountIn.toFixed(2)} ${playerName} Outcome Shares for ~${formatUsdc(quote.estimatedOut, networkConfig.usdcSymbol)}.`
+          : `Flipped ${quote.amountIn.toFixed(2)} ${playerName} Shares → ~${quote.estimatedOut.toFixed(2)} ${oppositePlayer} Shares at 0% fee.`;
+
+    await runTxAction(
+      actionText,
+      (client) =>
+        client.send.swap(marketPda, direction, quote.amountInMicro, quote.minOutMicro),
+      successText,
+      {
+        eventType: "trade",
+        tradeSide: quote.snapshotTradeSide,
+        tradeAmountUsdc: quote.snapshotTradeAmountUsdc,
+      },
     );
   }
 
@@ -275,6 +359,7 @@ export function RailTerminal({ pda }: { pda: string }) {
       "Resolving Winner…",
       (client, vaultPda) => client.send.resolveBetVault(vaultPda, resolveSide),
       `Declared ${winnerName} as the Match winner.`,
+      { eventType: "resolve" },
     );
   }
 
@@ -680,17 +765,24 @@ export function RailTerminal({ pda }: { pda: string }) {
                     ) : null}
 
                     {/* Phase 3: Live Trading Active */}
-                    {actions.phase === "live-trading" ? (
-                      <Card>
-                        <VStack gap={4}>
-                          <Heading level={2}>Phase 3 · Live Trading Active</Heading>
-                          <Banner
-                            status="info"
-                            title="Live Trading is open"
-                            description="Opening Stakes are locked in escrow seeding live liquidity and earning trading fees until settlement. Live Buy / Cash Out / 0%-fee Flip controls are wired in #6."
-                          />
-                        </VStack>
-                      </Card>
+                    {actions.phase === "live-trading" && detail.market && detail.marketPda ? (
+                      <LiveTradePanel
+                        market={detail.market}
+                        playerA={detail.match.playerA}
+                        playerB={detail.match.playerB}
+                        yesPct={detail.odds.yesPct}
+                        noPct={detail.odds.noPct}
+                        usdcSymbol={networkConfig.usdcSymbol}
+                        isPracticeMode={isPracticeMode}
+                        walletUsdcBalance={balances.usdc}
+                        userYesShares={detail.userYesSharesUsdc}
+                        userNoShares={detail.userNoSharesUsdc}
+                        redeemablePairs={shareValuation?.redeemablePairs ?? 0}
+                        nowSecs={nowSecs}
+                        isSubmitting={isSubmitting}
+                        actionLabel={actionLabel}
+                        onExecuteTrade={handleExecuteLiveTrade}
+                      />
                     ) : null}
 
                     {/* Phase 4: Resolve Winner, Settle Pool, Void & Refund, Claim Payout */}
@@ -938,26 +1030,130 @@ export function RailTerminal({ pda }: { pda: string }) {
                       </VStack>
                     </Card>
 
-                    {/* User Outcome Shares Card (when launched) */}
-                    {detail.vault.launched ? (
+                    {/* Tradeable Outcome Shares Card (separate from Locked Opening Stakes) */}
+                    {detail.vault.launched && shareValuation ? (
                       <Card>
                         <VStack gap={3}>
                           <HStack justify="between" align="center" wrap="wrap" gap={2}>
-                            <Heading level={2}>Your Outcome Shares</Heading>
-                            <Token label="Tradeable" size="sm" color="green" />
+                            <Heading level={2}>Tradeable Outcome Shares</Heading>
+                            <Token
+                              label={
+                                actions.phase === "live-trading"
+                                  ? "Live Tradeable"
+                                  : detail.market?.resolved
+                                    ? "Resolved"
+                                    : "Trading Closed"
+                              }
+                              size="sm"
+                              color={actions.phase === "live-trading" ? "green" : "gray"}
+                            />
                           </HStack>
-                          <HStack justify="between" align="center">
-                            <Text color="secondary">{detail.match.playerA} Shares</Text>
-                            <Text weight="semibold">
-                              {detail.userYesSharesUsdc.toFixed(2)}
+
+                          <VStack gap={2}>
+                            <HStack justify="between" align="center">
+                              <VStack gap={0.5}>
+                                <Text color="secondary">{detail.match.playerA} Shares</Text>
+                                <Text type="supporting" color="secondary">
+                                  Est. cash-out:{" "}
+                                  {formatUsdc(
+                                    shareValuation.yesCashOutUsdc,
+                                    networkConfig.usdcSymbol,
+                                  )}
+                                </Text>
+                              </VStack>
+                              <Text weight="semibold">
+                                {detail.userYesSharesUsdc.toFixed(2)}
+                              </Text>
+                            </HStack>
+
+                            <HStack justify="between" align="center">
+                              <VStack gap={0.5}>
+                                <Text color="secondary">{detail.match.playerB} Shares</Text>
+                                <Text type="supporting" color="secondary">
+                                  Est. cash-out:{" "}
+                                  {formatUsdc(
+                                    shareValuation.noCashOutUsdc,
+                                    networkConfig.usdcSymbol,
+                                  )}
+                                </Text>
+                              </VStack>
+                              <Text weight="semibold">
+                                {detail.userNoSharesUsdc.toFixed(2)}
+                              </Text>
+                            </HStack>
+
+                            <Divider />
+
+                            <HStack justify="between" align="center">
+                              <Text weight="semibold">Est. Cash-Out Value</Text>
+                              <Text weight="bold">
+                                {formatUsdc(
+                                  shareValuation.totalCashOutUsdc,
+                                  networkConfig.usdcSymbol,
+                                )}
+                              </Text>
+                            </HStack>
+
+                            {shareValuation.canRedeemPairs ? (
+                              <Text type="supporting" color="secondary">
+                                {shareValuation.redeemablePairs.toFixed(2)} paired shares can be
+                                redeemed 1:1 for{" "}
+                                {formatUsdc(
+                                  shareValuation.redeemablePairs,
+                                  networkConfig.usdcSymbol,
+                                )}{" "}
+                                at 0% fee.
+                              </Text>
+                            ) : null}
+
+                            <Text type="supporting" color="secondary">
+                              Separate from your locked Opening Stake — buy, cash out, or flip
+                              sides at 0% fee while Live Trading is active.
                             </Text>
-                          </HStack>
+                          </VStack>
+                        </VStack>
+                      </Card>
+                    ) : null}
+
+                    {/* Verified Odds Timeline */}
+                    {enrichment.oddsSnapshots.length > 0 ? (
+                      <Card>
+                        <VStack gap={2}>
                           <HStack justify="between" align="center">
-                            <Text color="secondary">{detail.match.playerB} Shares</Text>
-                            <Text weight="semibold">
-                              {detail.userNoSharesUsdc.toFixed(2)}
-                            </Text>
+                            <Heading level={3}>Verified Odds Timeline</Heading>
+                            <Token
+                              label={`${enrichment.oddsSnapshots.length} snapshot${enrichment.oddsSnapshots.length === 1 ? "" : "s"}`}
+                              size="sm"
+                              color="gray"
+                            />
                           </HStack>
+                          {enrichment.oddsSnapshots
+                            .slice(-5)
+                            .reverse()
+                            .map((snap) => (
+                              <HStack
+                                key={snap.txSignature}
+                                justify="between"
+                                align="center"
+                                wrap="wrap"
+                                gap={2}
+                              >
+                                <Text type="supporting" color="secondary">
+                                  {snap.eventType === "launch"
+                                    ? "Launch"
+                                    : snap.eventType === "resolve"
+                                      ? "Resolved"
+                                      : snap.tradeSide === "flip_yes" ||
+                                          snap.tradeSide === "flip_no"
+                                        ? "0%-Fee Flip"
+                                        : "Live Trade"}
+                                </Text>
+                                <Text type="supporting" weight="semibold">
+                                  {detail.match.playerA} {Math.round(snap.probA * 100)}% ·{" "}
+                                  {detail.match.playerB} {100 - Math.round(snap.probA * 100)}%
+                                </Text>
+                              </HStack>
+                            ))}
                         </VStack>
                       </Card>
                     ) : null}

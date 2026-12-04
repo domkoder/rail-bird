@@ -108,25 +108,63 @@ describe("Live pool price derivation (pm-AMM)", () => {
     expect(empty).toMatchObject({ source: "opening-stakes", yesPct: 50, noPct: 50 });
   });
 
-  it("quotes USDC swaps with 2% fee, Flip swaps with 0% fee, and rejects expired markets", () => {
+  it("quotes all six swap directions with 2% USDC-leg fees, 0%-fee Flips, slippage floor, and rejects expired/resolved markets", () => {
+    // Valid on-curve 50/50 reserves for lEff = 1_000_000 * sqrt(3600) = 60_000_000:
+    // x = y = lEff * phi(0) ≈ 23_936_537
     const market = makeMarket({
-      reserveYes: 50_000_000,
-      reserveNo: 50_000_000,
+      reserveYes: 23_936_537,
+      reserveNo: 23_936_537,
       lZero: 1_000_000,
       endTs: NOW + 3600,
       lastAccrualTs: NOW,
     });
 
+    // 1. Buy Player A (usdcToYes): 2% fee on USDC input
     const buyYes = quoteSwap(market, "usdcToYes", 10_000_000, NOW);
     expect(buyYes.fee).toBe(200_000); // 2% of 10 USDC
     expect(buyYes.out).toBeGreaterThan(10_000_000);
+    expect(buyYes.avgPrice).toBeCloseTo(buyYes.out / 10_000_000, 6);
     expect(minOutput(buyYes, 100)).toBe(Math.floor((buyYes.out * 9900) / 10000));
+    expect(minOutput(buyYes, 50)).toBe(Math.floor((buyYes.out * 9950) / 10000));
 
-    const flip = quoteSwap(market, "yesToNo", 10_000_000, NOW);
-    expect(flip.fee).toBe(0);
-    expect(flip.out).toBeGreaterThan(0);
+    // 2. Buy Player B (usdcToNo): symmetric at 50/50 reserves, 2% fee on USDC input
+    const buyNo = quoteSwap(market, "usdcToNo", 10_000_000, NOW);
+    expect(buyNo.fee).toBe(200_000);
+    expect(buyNo.out).toBe(buyYes.out);
 
+    // 3. Sell / Cash Out Player A (yesToUsdc): 2% fee on gross USDC output
+    const sellYes = quoteSwap(market, "yesToUsdc", 10_000_000, NOW);
+    expect(sellYes.out).toBeGreaterThan(0);
+    expect(sellYes.out).toBeLessThan(5_000_000); // 10 shares at ~0.50 minus curve impact & 2% fee
+    expect(sellYes.fee).toBeGreaterThan(0);
+    expect(sellYes.fee).toBe(Math.floor(((sellYes.out + sellYes.fee) * 200) / 10_000));
+    expect(minOutput(sellYes, 100)).toBe(Math.floor((sellYes.out * 9900) / 10000));
+
+    // 4. Sell / Cash Out Player B (noToUsdc): symmetric at 50/50 reserves
+    const sellNo = quoteSwap(market, "noToUsdc", 10_000_000, NOW);
+    expect(sellNo.fee).toBe(sellYes.fee);
+    expect(sellNo.out).toBe(sellYes.out);
+
+    // 5. 0%-fee Flip Side A -> B (yesToNo)
+    const flipYesToNo = quoteSwap(market, "yesToNo", 10_000_000, NOW);
+    expect(flipYesToNo.fee).toBe(0);
+    expect(flipYesToNo.out).toBeGreaterThan(0);
+    expect(flipYesToNo.out).toBeLessThan(10_000_000); // curve price impact on 50/50 pool
+    expect(minOutput(flipYesToNo, 100)).toBe(Math.floor((flipYesToNo.out * 9900) / 10000));
+
+    // 6. 0%-fee Flip Side B -> A (noToYes): symmetric at 50/50 reserves
+    const flipNoToYes = quoteSwap(market, "noToYes", 10_000_000, NOW);
+    expect(flipNoToYes.fee).toBe(0);
+    expect(flipNoToYes.out).toBe(flipYesToNo.out);
+
+    // Reject expired market
     expect(() => quoteSwap(market, "usdcToYes", 10_000_000, NOW + 7200)).toThrow(
+      /resolved or expired/i,
+    );
+
+    // Reject resolved market
+    const resolvedMarket = makeMarket({ resolved: true, winningSide: 1 });
+    expect(() => quoteSwap(resolvedMarket, "yesToNo", 10_000_000, NOW)).toThrow(
       /resolved or expired/i,
     );
   });
