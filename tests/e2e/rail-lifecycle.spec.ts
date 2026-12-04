@@ -201,6 +201,14 @@ async function installMockRpc(page: Page, state: MockChainState) {
     });
   });
 
+  await page.route("**/api/rails/*/snapshot", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, deduplicated: false, degraded: false, snapshot: null }),
+    });
+  });
+
   await page.route("**/api/rpc/devnet", async (route) => {
     const req = route.request().postDataJSON() as {
       id: number;

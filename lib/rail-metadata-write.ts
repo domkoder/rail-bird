@@ -242,6 +242,27 @@ export async function handleRailMetadataUpdate(
   const raceTarget = parseOptionalNonNegInt(body.raceTarget, "raceTarget", 1);
   if (!raceTarget.ok) return Response.json({ error: raceTarget.error }, { status: 400 });
 
+  if ((scoreA.value === null) !== (scoreB.value === null)) {
+    return Response.json(
+      { error: "Both scoreA and scoreB must be provided together." },
+      { status: 400 },
+    );
+  }
+  if (scoreA.value !== null && scoreB.value !== null && raceTarget.value !== null) {
+    if (scoreA.value > raceTarget.value || scoreB.value > raceTarget.value) {
+      return Response.json(
+        { error: `Frame scores cannot exceed raceTarget (${raceTarget.value}).` },
+        { status: 400 },
+      );
+    }
+    if (scoreA.value === raceTarget.value && scoreB.value === raceTarget.value) {
+      return Response.json(
+        { error: "Both players cannot reach raceTarget simultaneously." },
+        { status: 400 },
+      );
+    }
+  }
+
   const message = buildRailMetadataSignMessage({
     pda,
     network,

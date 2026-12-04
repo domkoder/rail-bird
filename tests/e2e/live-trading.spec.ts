@@ -445,7 +445,7 @@ test("Phase 3 Live Trading: Buy, 0%-Fee Flip, Cash Out, Redeem Pair, balance sep
   ).toBeVisible();
   expect(recordedSnapshots).toHaveLength(1);
   expect(recordedSnapshots[0]).toMatchObject({ eventType: "trade", tradeSide: "yes" });
-  await expect(page.getByRole("heading", { name: "Verified Odds Timeline" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Odds History" })).toBeVisible();
 
   // 3. 0%-Fee Flip Side (YES -> NO)
   await page.getByRole("radio", { name: "Flip (0%)" }).click();

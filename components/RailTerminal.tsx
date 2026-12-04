@@ -22,7 +22,11 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Link } from "@astryxdesign/core/Link";
 import { AppShellNav } from "./AppShellNav";
 import { LiveTradePanel } from "./LiveTradePanel";
+import { OddsHistoryChart } from "./OddsHistoryChart";
 import { RailSharePopover } from "./RailSharePopover";
+import { ResolverControlPanel } from "./ResolverControlPanel";
+import { ScoreboardFairOddsCard } from "./ScoreboardFairOddsCard";
+import { StreamEmbedCard } from "./StreamEmbedCard";
 import { useRailBird } from "./RailBirdProvider";
 import {
   createBurnerSigningClient,
@@ -36,8 +40,10 @@ import {
   recordRailSnapshot,
   type OddsSnapshotEventType,
   type OddsSnapshotTradeSide,
+  type RailMetadata,
   type SingleRailEnrichmentPayload,
 } from "@/lib/enrichment";
+import { parseRaceTargetFromMatchRace } from "@/lib/fair-odds";
 import {
   estimateOutcomeShareCashOut,
   type LiveTradeQuote,
@@ -96,6 +102,7 @@ export function RailTerminal({ pda }: { pda: string }) {
     isPracticeMode,
     burnerKeypair,
     publicKey,
+    signMessage,
     balances,
     refreshBalances,
   } = useRailBird();
@@ -199,6 +206,28 @@ export function RailTerminal({ pda }: { pda: string }) {
     () => formatLiveFrameScore(enrichment.railMetadata),
     [enrichment.railMetadata],
   );
+
+  const isConnectedResolver = Boolean(walletKeyStr && resolverPubkey && walletKeyStr === resolverPubkey);
+
+  const defaultRaceTarget = useMemo(
+    () => (detail ? parseRaceTargetFromMatchRace(detail.match.race) : null),
+    [detail],
+  );
+
+  function handleMetadataSaved(nextMetadata: RailMetadata) {
+    setFetchState((prev) => {
+      if (prev.pda !== pda || prev.network !== network) return prev;
+      const baseEnrichment =
+        prev.enrichment ?? createEmptySingleRailEnrichment(network, pda, false);
+      return {
+        ...prev,
+        enrichment: {
+          ...baseEnrichment,
+          railMetadata: nextMetadata,
+        },
+      };
+    });
+  }
 
   const shareValuation = useMemo(() => {
     if (!detail) return null;
@@ -617,9 +646,49 @@ export function RailTerminal({ pda }: { pda: string }) {
                   </VStack>
                 </Card>
 
-                {/* Main Lifecycle Workspace */}
-                <Grid columns={2} gap={6}>
-                  {/* Left Column: Active Phase Controls */}
+                {/* Main Watch-Party & Trading Workspace */}
+                <Grid columns={{ minWidth: 360, max: 2 }} gap={6}>
+                  {/* Left Column: Watch-Party Stage (Stream, Scoreboard & Fair Odds, Odds Chart, Resolver Panel) */}
+                  <VStack gap={4}>
+                    <StreamEmbedCard
+                      streamUrl={enrichment.railMetadata?.streamUrl}
+                      matchTitle={detail.match.displayTitle}
+                      venue={enrichment.railMetadata?.venue}
+                    />
+
+                    <ScoreboardFairOddsCard
+                      playerA={detail.match.playerA}
+                      playerB={detail.match.playerB}
+                      raceLabel={detail.match.race}
+                      poolProbA={detail.odds.yesPct / 100}
+                      poolOddsSource={detail.odds.source}
+                      metadata={enrichment.railMetadata}
+                    />
+
+                    <OddsHistoryChart
+                      snapshots={enrichment.oddsSnapshots}
+                      playerA={detail.match.playerA}
+                      playerB={detail.match.playerB}
+                      usdcSymbol={networkConfig.usdcSymbol}
+                    />
+
+                    {isConnectedResolver && walletKeyStr ? (
+                      <ResolverControlPanel
+                        key={`${pda}:${network}:${fetchState.nonce}`}
+                        pda={pda}
+                        network={network}
+                        signer={walletKeyStr}
+                        signMessage={signMessage}
+                        playerA={detail.match.playerA}
+                        playerB={detail.match.playerB}
+                        defaultRaceTarget={defaultRaceTarget}
+                        metadata={enrichment.railMetadata}
+                        onMetadataSaved={handleMetadataSaved}
+                      />
+                    ) : null}
+                  </VStack>
+
+                  {/* Right Column: Active Phase / Live Trade Terminal, Positions & Rail Details */}
                   <VStack gap={4}>
                     {/* Phase 1: Opening Stakes */}
                     {actions.phase === "opening-stakes" ? (
@@ -956,10 +1025,6 @@ export function RailTerminal({ pda }: { pda: string }) {
                         </VStack>
                       </Card>
                     ) : null}
-                  </VStack>
-
-                  {/* Right Column: User Position & Rail Details */}
-                  <VStack gap={4}>
                     {/* User Locked Opening Stake Position Card */}
                     <Card>
                       <VStack gap={3}>
@@ -1106,49 +1171,6 @@ export function RailTerminal({ pda }: { pda: string }) {
                               sides at 0% fee while Live Trading is active.
                             </Text>
                           </VStack>
-                        </VStack>
-                      </Card>
-                    ) : null}
-
-                    {/* Verified Odds Timeline */}
-                    {enrichment.oddsSnapshots.length > 0 ? (
-                      <Card>
-                        <VStack gap={2}>
-                          <HStack justify="between" align="center">
-                            <Heading level={3}>Verified Odds Timeline</Heading>
-                            <Token
-                              label={`${enrichment.oddsSnapshots.length} snapshot${enrichment.oddsSnapshots.length === 1 ? "" : "s"}`}
-                              size="sm"
-                              color="gray"
-                            />
-                          </HStack>
-                          {enrichment.oddsSnapshots
-                            .slice(-5)
-                            .reverse()
-                            .map((snap) => (
-                              <HStack
-                                key={snap.txSignature}
-                                justify="between"
-                                align="center"
-                                wrap="wrap"
-                                gap={2}
-                              >
-                                <Text type="supporting" color="secondary">
-                                  {snap.eventType === "launch"
-                                    ? "Launch"
-                                    : snap.eventType === "resolve"
-                                      ? "Resolved"
-                                      : snap.tradeSide === "flip_yes" ||
-                                          snap.tradeSide === "flip_no"
-                                        ? "0%-Fee Flip"
-                                        : "Live Trade"}
-                                </Text>
-                                <Text type="supporting" weight="semibold">
-                                  {detail.match.playerA} {Math.round(snap.probA * 100)}% ·{" "}
-                                  {detail.match.playerB} {100 - Math.round(snap.probA * 100)}%
-                                </Text>
-                              </HStack>
-                            ))}
                         </VStack>
                       </Card>
                     ) : null}

@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Keypair, PublicKey } from "@solana/web3.js";
+import { ed25519 } from "@noble/curves/ed25519";
 import {
   exportBurnerSecretKey,
   fetchWalletBalances,
@@ -46,6 +47,8 @@ export interface RailBirdContextValue {
   resetPracticeBurner: () => Promise<FaucetResult>;
   exportPracticeKey: () => string | null;
   importPracticeKey: (raw: string) => Promise<void>;
+  /** Signs an arbitrary message with the active Practice Mode burner or Live Mode Wallet Standard wallet. */
+  signMessage: ((message: Uint8Array) => Promise<Uint8Array>) | null;
 }
 
 const RailBirdContext = createContext<RailBirdContextValue | null>(null);
@@ -158,6 +161,12 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
     [loadBalancesFor],
   );
 
+  const signMessage = useMemo(() => {
+    if (!isPracticeMode || !burnerKeypair) return null;
+    const secret = burnerKeypair.secretKey.slice(0, 32);
+    return async (message: Uint8Array): Promise<Uint8Array> => ed25519.sign(message, secret);
+  }, [burnerKeypair, isPracticeMode]);
+
   const value = useMemo<RailBirdContextValue>(
     () => ({
       network,
@@ -175,6 +184,7 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
       resetPracticeBurner,
       exportPracticeKey,
       importPracticeKey,
+      signMessage,
     }),
     [
       network,
@@ -191,6 +201,7 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
       resetPracticeBurner,
       exportPracticeKey,
       importPracticeKey,
+      signMessage,
     ],
   );
 

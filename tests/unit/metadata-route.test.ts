@@ -215,4 +215,124 @@ describe("POST /api/rails/[pda]/metadata", () => {
       venue,
     });
   });
+
+  it("rejects out-of-bounds or partial scores relative to raceTarget with 400", async () => {
+    const pda = Keypair.generate().publicKey.toBase58();
+    const resolver = Keypair.generate();
+    const timestamp = Date.now();
+
+    const exceedRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: "1111",
+        timestamp,
+        scoreA: 11,
+        scoreB: 5,
+        raceTarget: 10,
+      }),
+      pda,
+    );
+    expect(exceedRes.status).toBe(400);
+
+    const bothWonRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: "1111",
+        timestamp,
+        scoreA: 10,
+        scoreB: 10,
+        raceTarget: 10,
+      }),
+      pda,
+    );
+    expect(bothWonRes.status).toBe(400);
+
+    const partialScoreRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: "1111",
+        timestamp,
+        scoreA: 4,
+        scoreB: null,
+        raceTarget: 10,
+      }),
+      pda,
+    );
+    expect(partialScoreRes.status).toBe(400);
+  });
+
+  it("accepts a signed Resolver scoreboard update with frameNote", async () => {
+    const pda = Keypair.generate().publicKey.toBase58();
+    const resolver = Keypair.generate();
+    const timestamp = Date.now();
+    const frameNote = "Frame 16 · O'Sullivan on 72 break";
+
+    const sig = signPayload(resolver, {
+      pda,
+      network: "devnet",
+      timestamp,
+      streamUrl: null,
+      venue: "York Barbican",
+      scoreA: 8,
+      scoreB: 7,
+      raceTarget: 10,
+      frameNote,
+    });
+
+    const upsertMetadata = vi.fn().mockResolvedValue({
+      ok: true,
+      degraded: false,
+      metadata: {
+        betVaultPda: pda,
+        network: "devnet",
+        streamUrl: null,
+        venue: "York Barbican",
+        scoreA: 8,
+        scoreB: 7,
+        raceTarget: 10,
+        frameNote,
+        updatedAt: "2026-12-04T12:00:00.000Z",
+        updatedBy: resolver.publicKey.toBase58(),
+      },
+    });
+
+    const deps: RailMetadataWriteDeps = {
+      fetchVaultAuthorities: vi.fn().mockResolvedValue({
+        resolver: resolver.publicKey.toBase58(),
+        authority: Keypair.generate().publicKey.toBase58(),
+      }),
+      upsertMetadata,
+    };
+
+    const res = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: sig,
+        timestamp,
+        streamUrl: null,
+        venue: "York Barbican",
+        scoreA: 8,
+        scoreB: 7,
+        raceTarget: 10,
+        frameNote,
+      }),
+      pda,
+      deps,
+    );
+
+    expect(res.status).toBe(200);
+    expect(upsertMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scoreA: 8,
+        scoreB: 7,
+        raceTarget: 10,
+        frameNote,
+        updatedBy: resolver.publicKey.toBase58(),
+      }),
+    );
+  });
 });

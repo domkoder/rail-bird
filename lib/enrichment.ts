@@ -1,3 +1,5 @@
+import bs58 from "bs58";
+import { buildRailMetadataSignMessage } from "./metadata-signing";
 import type { NetworkId } from "./network-constants";
 
 export interface VerifiedResolver {
@@ -200,5 +202,88 @@ export async function recordRailSnapshot(
     };
   } catch {
     return { ok: false };
+  }
+}
+
+export interface SubmitSignedRailMetadataParams {
+  pda: string;
+  network: NetworkId;
+  signer: string;
+  signMessage: (message: Uint8Array) => Promise<Uint8Array>;
+  streamUrl: string | null;
+  venue: string | null;
+  scoreA: number | null;
+  scoreB: number | null;
+  raceTarget: number | null;
+  frameNote: string | null;
+}
+
+export interface SubmitSignedRailMetadataResult {
+  ok: boolean;
+  degraded?: boolean;
+  metadata?: RailMetadata | null;
+  error?: string;
+}
+
+export async function submitSignedRailMetadata(
+  params: SubmitSignedRailMetadataParams,
+): Promise<SubmitSignedRailMetadataResult> {
+  try {
+    const timestamp = Date.now();
+    const message = buildRailMetadataSignMessage({
+      pda: params.pda,
+      network: params.network,
+      timestamp,
+      streamUrl: params.streamUrl,
+      venue: params.venue,
+      scoreA: params.scoreA,
+      scoreB: params.scoreB,
+      raceTarget: params.raceTarget,
+      frameNote: params.frameNote,
+    });
+    const sigBytes = await params.signMessage(new TextEncoder().encode(message));
+    const signature = bs58.encode(sigBytes);
+
+    const res = await fetch(`/api/rails/${encodeURIComponent(params.pda)}/metadata`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        network: params.network,
+        signer: params.signer,
+        signature,
+        timestamp,
+        streamUrl: params.streamUrl,
+        venue: params.venue,
+        scoreA: params.scoreA,
+        scoreB: params.scoreB,
+        raceTarget: params.raceTarget,
+        frameNote: params.frameNote,
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      degraded?: boolean;
+      metadata?: RailMetadata | null;
+      error?: string;
+    };
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: data.error ?? `Metadata update failed (${res.status}).`,
+      };
+    }
+
+    return {
+      ok: Boolean(data.ok),
+      degraded: data.degraded,
+      metadata: data.metadata ?? null,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to sign or save metadata update.",
+    };
   }
 }
