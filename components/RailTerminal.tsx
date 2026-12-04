@@ -304,11 +304,6 @@ export function RailTerminal({ pda }: { pda: string }) {
         "Redeeming Paired Shares…",
         (client) => client.send.redeemPair(marketPda, quote.amountInMicro),
         `Redeemed ${quote.amountIn.toFixed(2)} paired Outcome Shares 1:1 for ${formatUsdc(quote.estimatedOut, networkConfig.usdcSymbol)}.`,
-        {
-          eventType: "trade",
-          tradeSide: null,
-          tradeAmountUsdc: quote.snapshotTradeAmountUsdc,
-        },
       );
       return;
     }

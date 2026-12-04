@@ -4,8 +4,10 @@ import { marketState, minOutput, quoteSwap } from "./pm-amm-helpers";
 import { LIVE_MODE_MAX_STAKE_USDC } from "./rail-lifecycle";
 
 export const MICRO_USDC = 1_000_000;
+export const SWAP_FEE_BPS = 200; // 2% on USDC legs; 0% on Flip & Redeem Pair
 export const DEFAULT_SLIPPAGE_BPS = 100; // 1.0%
 export const SLIPPAGE_PRESETS_BPS = [50, 100, 200] as const;
+const BALANCE_EPSILON = 1e-6;
 
 export type LiveTradeMode = "buy" | "sell" | "flip" | "redeem";
 
@@ -95,7 +97,7 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
         error: "You need Outcome Shares on both players to redeem a pair 1:1.",
       };
     }
-    if (amountIn > redeemablePairs + 1e-6) {
+    if (amountIn > redeemablePairs + BALANCE_EPSILON) {
       return {
         ok: false,
         error: `Amount exceeds your ${redeemablePairs.toFixed(2)} redeemable share pairs.`,
@@ -138,7 +140,7 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
         error: `Live Mode caps each Buy at $${LIVE_MODE_MAX_STAKE_USDC}.`,
       };
     }
-    if (amountIn > input.walletUsdcBalance + 1e-6) {
+    if (amountIn > input.walletUsdcBalance + BALANCE_EPSILON) {
       return { ok: false, error: "Insufficient wallet balance for this Buy." };
     }
   } else {
@@ -149,7 +151,7 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
         error: "You do not hold any Outcome Shares on this player.",
       };
     }
-    if (amountIn > availableShares + 1e-6) {
+    if (amountIn > availableShares + BALANCE_EPSILON) {
       return {
         ok: false,
         error: `Insufficient Outcome Shares (available: ${availableShares.toFixed(2)}).`,
@@ -162,7 +164,7 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
   if (rawQuote.out <= 0) {
     return {
       ok: false,
-      error: "Trade size produces zero output at current pool liquidity.",
+      error: "Trade size produces zero output at current live liquidity.",
     };
   }
 
@@ -170,7 +172,7 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
   const estimatedOut = rawQuote.out / MICRO_USDC;
   const minOut = minOutMicro / MICRO_USDC;
   const feeUsdc = rawQuote.fee / MICRO_USDC;
-  const feeBps = input.mode === "flip" ? 0 : 200;
+  const feeBps = input.mode === "flip" ? 0 : SWAP_FEE_BPS;
 
   let avgPriceUsdcPerShare: number | null = null;
   if (input.mode === "buy") {

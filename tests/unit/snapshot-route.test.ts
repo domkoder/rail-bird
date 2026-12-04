@@ -4,8 +4,10 @@ import bs58 from "bs58";
 import { PROGRAM_ID_STR } from "@/lib/network-constants";
 import {
   handleRailSnapshotWrite,
+  insertOddsSnapshotRow,
   type RailSnapshotWriteDeps,
 } from "@/lib/rail-snapshot-write";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { OddsSnapshot } from "@/lib/enrichment";
 
 function makeValidSignature(seedByte = 7): string {
@@ -258,5 +260,65 @@ describe("POST /api/rails/[pda]/snapshot", () => {
     expect(secondJson.ok).toBe(true);
     expect(secondJson.deduplicated).toBe(true);
     expect(seen.size).toBe(1);
+  });
+
+  it("handles Postgres 23505 unique_violation in insertOddsSnapshotRow and returns the existing snapshot", async () => {
+    const pda = Keypair.generate().publicKey.toBase58();
+    const sig = makeValidSignature(6);
+    const existingRow = {
+      id: 99,
+      bet_vault_pda: pda,
+      network: "devnet" as const,
+      captured_at: "2026-12-04T04:05:00.000Z",
+      prob_a: 0.61,
+      pot_usdc: 80,
+      event_type: "trade" as const,
+      trade_side: "yes" as const,
+      trade_amount_usdc: 10,
+      tx_signature: sig,
+    };
+
+    const fakeAdmin = {
+      from: vi.fn().mockImplementation(() => ({
+        insert: vi.fn().mockReturnValue({
+          select: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: null,
+              error: { code: "23505", message: "duplicate key value violates unique constraint" },
+            }),
+          }),
+        }),
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: existingRow,
+              error: null,
+            }),
+          }),
+        }),
+      })),
+    } as unknown as SupabaseClient;
+
+    const result = await insertOddsSnapshotRow(fakeAdmin, {
+      betVaultPda: pda,
+      network: "devnet",
+      probA: 0.61,
+      potUsdc: 80,
+      eventType: "trade",
+      tradeSide: "yes",
+      tradeAmountUsdc: 10,
+      txSignature: sig,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.deduplicated).toBe(true);
+    expect(result.degraded).toBe(false);
+    expect(result.snapshot).toMatchObject({
+      id: 99,
+      betVaultPda: pda,
+      probA: 0.61,
+      potUsdc: 80,
+      txSignature: sig,
+    });
   });
 });

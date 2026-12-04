@@ -1,4 +1,5 @@
 import { Connection, PublicKey } from "@solana/web3.js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import bs58 from "bs58";
 import {
   DEVNET_USDC_MINT_STR,
@@ -13,11 +14,11 @@ import type {
   OddsSnapshotEventType,
   OddsSnapshotTradeSide,
 } from "./enrichment";
+import { MICRO_USDC } from "./live-trading";
 import { deriveRailOdds } from "./pm-amm-helpers";
 import { isValidSolanaPubkey } from "./rail-presets";
 import { createSupabaseAdminClient } from "./supabase-server";
 
-const MICRO_USDC = 1_000_000;
 const DEFAULT_PUBKEY_STR = PublicKey.default.toBase58();
 const ODDS_SNAPSHOT_COLUMNS =
   "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature";
@@ -183,14 +184,10 @@ async function defaultFetchOnChainState(
   };
 }
 
-async function defaultInsertSnapshot(
+export async function insertOddsSnapshotRow(
+  admin: SupabaseClient,
   input: InsertSnapshotInput,
 ): Promise<InsertSnapshotResult> {
-  const admin = createSupabaseAdminClient();
-  if (!admin) {
-    return { ok: true, deduplicated: false, degraded: true, snapshot: null };
-  }
-
   const { data, error } = await admin
     .from("odds_snapshots")
     .insert({
@@ -232,6 +229,16 @@ async function defaultInsertSnapshot(
     degraded: false,
     snapshot: data ? mapRow(data as OddsSnapshotRow) : null,
   };
+}
+
+async function defaultInsertSnapshot(
+  input: InsertSnapshotInput,
+): Promise<InsertSnapshotResult> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return { ok: true, deduplicated: false, degraded: true, snapshot: null };
+  }
+  return insertOddsSnapshotRow(admin, input);
 }
 
 export async function handleRailSnapshotWrite(
@@ -356,7 +363,7 @@ export async function handleRailSnapshotWrite(
 
   if (!referencesProgram || !referencesRailOrMarket) {
     return Response.json(
-      { error: "Transaction does not reference this Rail or its live Market." },
+      { error: "Transaction does not reference this Rail." },
       { status: 422 },
     );
   }

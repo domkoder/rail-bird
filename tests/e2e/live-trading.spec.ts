@@ -473,14 +473,15 @@ test("Phase 3 Live Trading: Buy, 0%-Fee Flip, Cash Out, Redeem Pair, balance sep
   expect(recordedSnapshots).toHaveLength(3);
   expect(recordedSnapshots[2]).toMatchObject({ eventType: "trade", tradeSide: "yes" });
 
-  // 5. Redeem Paired Shares 1:1 (0% fee)
+  // 5. Redeem Paired Shares 1:1 (0% fee, fixed 1:1 output without slippage)
   await page.getByRole("radio", { name: "Redeem Pair" }).click();
   await expect(page.getByText("1:1 Paired Share Redemption")).toBeVisible();
   await page.getByLabel("Paired Shares to Redeem").fill("5");
+  await expect(page.getByText("Minimum Output (1:1 Fixed)")).toBeVisible();
   await page.getByRole("button", { name: "Redeem Paired Shares 1:1" }).click();
   await expect(
     page.getByText(/Redeemed 5\.00 paired Outcome Shares 1:1 for \$5\.00 mUSDC/i),
   ).toBeVisible();
   expect(txCount).toBe(4);
-  expect(recordedSnapshots).toHaveLength(4);
+  expect(recordedSnapshots).toHaveLength(3);
 });

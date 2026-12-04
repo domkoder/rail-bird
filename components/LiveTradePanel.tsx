@@ -100,6 +100,7 @@ export function LiveTradePanel({
   const activePlayerName = side === "yes" ? playerA : playerB;
   const targetFlipPlayerName = side === "yes" ? playerB : playerA;
   const availableSharesForSide = side === "yes" ? userYesShares : userNoShares;
+  const quickShareBalance = mode === "redeem" ? redeemablePairs : availableSharesForSide;
   const buyQuickAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
 
   function handleModeChange(next: string) {
@@ -260,43 +261,22 @@ export function LiveTradePanel({
                 label="25%"
                 variant="secondary"
                 size="sm"
-                isDisabled={
-                  (mode === "redeem" ? redeemablePairs : availableSharesForSide) <= 0
-                }
-                onClick={() =>
-                  applyPercent(
-                    mode === "redeem" ? redeemablePairs : availableSharesForSide,
-                    0.25,
-                  )
-                }
+                isDisabled={quickShareBalance <= 0}
+                onClick={() => applyPercent(quickShareBalance, 0.25)}
               />
               <Button
                 label="50%"
                 variant="secondary"
                 size="sm"
-                isDisabled={
-                  (mode === "redeem" ? redeemablePairs : availableSharesForSide) <= 0
-                }
-                onClick={() =>
-                  applyPercent(
-                    mode === "redeem" ? redeemablePairs : availableSharesForSide,
-                    0.5,
-                  )
-                }
+                isDisabled={quickShareBalance <= 0}
+                onClick={() => applyPercent(quickShareBalance, 0.5)}
               />
               <Button
                 label="Max"
                 variant="secondary"
                 size="sm"
-                isDisabled={
-                  (mode === "redeem" ? redeemablePairs : availableSharesForSide) <= 0
-                }
-                onClick={() =>
-                  applyPercent(
-                    mode === "redeem" ? redeemablePairs : availableSharesForSide,
-                    1,
-                  )
-                }
+                isDisabled={quickShareBalance <= 0}
+                onClick={() => applyPercent(quickShareBalance, 1)}
               />
             </HStack>
           )}
@@ -368,7 +348,9 @@ export function LiveTradePanel({
 
             <HStack justify="between" align="center">
               <Text type="supporting" color="secondary">
-                Minimum Output ({(slippageBps / 100).toFixed(1)}% Slippage)
+                {mode === "redeem"
+                  ? "Minimum Output (1:1 Fixed)"
+                  : `Minimum Output (${(slippageBps / 100).toFixed(1)}% Slippage)`}
               </Text>
               <Text weight="semibold">
                 {mode === "buy"
