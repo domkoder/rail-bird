@@ -8,8 +8,10 @@ import {
   type NetworkId,
 } from "./network-constants";
 import type { RailMetadata } from "./enrichment";
+import { validateFrameScores } from "./fair-odds";
 import { buildRailMetadataSignMessage } from "./metadata-signing";
 import { isValidSolanaPubkey, validateStreamUrl, validateVenue } from "./rail-presets";
+import { parseStreamEmbed } from "./stream-embed";
 import { createSupabaseAdminClient } from "./supabase-server";
 
 const MAX_TIMESTAMP_DRIFT_MS = 5 * 60 * 1000; // 5 minutes
@@ -219,6 +221,12 @@ export async function handleRailMetadataUpdate(
   if (!streamCheck.ok) {
     return Response.json({ error: streamCheck.error }, { status: 400 });
   }
+  if (streamCheck.url && !parseStreamEmbed(streamCheck.url)) {
+    return Response.json(
+      { error: "Stream URL must point to a playable YouTube video/live stream or Twitch channel/VOD." },
+      { status: 400 },
+    );
+  }
 
   const venueCheck = validateVenue(typeof body.venue === "string" ? body.venue : null);
   if (!venueCheck.ok) {
@@ -242,25 +250,9 @@ export async function handleRailMetadataUpdate(
   const raceTarget = parseOptionalNonNegInt(body.raceTarget, "raceTarget", 1);
   if (!raceTarget.ok) return Response.json({ error: raceTarget.error }, { status: 400 });
 
-  if ((scoreA.value === null) !== (scoreB.value === null)) {
-    return Response.json(
-      { error: "Both scoreA and scoreB must be provided together." },
-      { status: 400 },
-    );
-  }
-  if (scoreA.value !== null && scoreB.value !== null && raceTarget.value !== null) {
-    if (scoreA.value > raceTarget.value || scoreB.value > raceTarget.value) {
-      return Response.json(
-        { error: `Frame scores cannot exceed raceTarget (${raceTarget.value}).` },
-        { status: 400 },
-      );
-    }
-    if (scoreA.value === raceTarget.value && scoreB.value === raceTarget.value) {
-      return Response.json(
-        { error: "Both players cannot reach raceTarget simultaneously." },
-        { status: 400 },
-      );
-    }
+  const scoreCheck = validateFrameScores(scoreA.value, scoreB.value, raceTarget.value);
+  if (!scoreCheck.ok) {
+    return Response.json({ error: scoreCheck.error }, { status: 400 });
   }
 
   const message = buildRailMetadataSignMessage({
@@ -287,9 +279,17 @@ export async function handleRailMetadataUpdate(
     );
   }
 
-  if (signer !== authorities.resolver && signer !== authorities.authority) {
+  const isScoreUpdate = scoreA.value !== null || scoreB.value !== null || frameNote !== null;
+  const isResolver = signer === authorities.resolver;
+  const isCreatorAuthority = signer === authorities.authority;
+
+  if (!isResolver && !(isCreatorAuthority && !isScoreUpdate)) {
     return Response.json(
-      { error: "Signer is not authorized as this Rail's Resolver or creator." },
+      {
+        error: isScoreUpdate
+          ? "Only this Rail's designated Resolver can update live frame scores."
+          : "Signer is not authorized as this Rail's Resolver or creator.",
+      },
       { status: 403 },
     );
   }

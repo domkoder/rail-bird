@@ -335,4 +335,61 @@ describe("POST /api/rails/[pda]/metadata", () => {
       }),
     );
   });
+
+  it("rejects unplayable YouTube/Twitch root URLs with 400 and non-Resolver creator score updates with 403", async () => {
+    const pda = Keypair.generate().publicKey.toBase58();
+    const resolver = Keypair.generate();
+    const creator = Keypair.generate();
+    const timestamp = Date.now();
+
+    const rootUrlRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: "1111",
+        timestamp,
+        streamUrl: "https://www.youtube.com/",
+      }),
+      pda,
+    );
+    expect(rootUrlRes.status).toBe(400);
+
+    const creatorScoreSig = signPayload(creator, {
+      pda,
+      network: "devnet",
+      timestamp,
+      streamUrl: null,
+      venue: null,
+      scoreA: 5,
+      scoreB: 4,
+      raceTarget: 10,
+      frameNote: null,
+    });
+    const deps: RailMetadataWriteDeps = {
+      fetchVaultAuthorities: vi.fn().mockResolvedValue({
+        resolver: resolver.publicKey.toBase58(),
+        authority: creator.publicKey.toBase58(),
+      }),
+      upsertMetadata: vi.fn(),
+    };
+
+    const creatorScoreRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: creator.publicKey.toBase58(),
+        signature: creatorScoreSig,
+        timestamp,
+        streamUrl: null,
+        venue: null,
+        scoreA: 5,
+        scoreB: 4,
+        raceTarget: 10,
+        frameNote: null,
+      }),
+      pda,
+      deps,
+    );
+    expect(creatorScoreRes.status).toBe(403);
+    expect(deps.upsertMetadata).not.toHaveBeenCalled();
+  });
 });

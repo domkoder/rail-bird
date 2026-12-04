@@ -58,6 +58,34 @@ export function parseRaceTargetFromMatchRace(race: string | null | undefined): n
   return null;
 }
 
+export function validateFrameScores(
+  scoreA: number | null,
+  scoreB: number | null,
+  raceTarget: number | null,
+): { ok: true } | { ok: false; error: string } {
+  if ((scoreA === null) !== (scoreB === null)) {
+    return { ok: false, error: "Both scoreA and scoreB must be provided together." };
+  }
+  if (scoreA === null || scoreB === null) {
+    return { ok: true };
+  }
+  if (!Number.isInteger(scoreA) || !Number.isInteger(scoreB) || scoreA < 0 || scoreB < 0) {
+    return { ok: false, error: "Frame scores must be non-negative integers." };
+  }
+  if (raceTarget !== null) {
+    if (!Number.isInteger(raceTarget) || raceTarget < 1 || raceTarget > 999) {
+      return { ok: false, error: "Race target must be an integer between 1 and 999." };
+    }
+    if (scoreA > raceTarget || scoreB > raceTarget) {
+      return { ok: false, error: `Frame scores cannot exceed raceTarget (${raceTarget}).` };
+    }
+    if (scoreA === raceTarget && scoreB === raceTarget) {
+      return { ok: false, error: "Both players cannot reach raceTarget simultaneously." };
+    }
+  }
+  return { ok: true };
+}
+
 /**
  * Computes exact Race-to-N win probability for Player A given (scoreA, scoreB, raceTarget).
  * Returns null for out-of-bounds or invalid inputs.
@@ -67,18 +95,10 @@ export function computeScoreImpliedFairOdds(
   scoreB: number,
   raceTarget: number,
 ): ScoreImpliedFairOdds | null {
-  if (
-    !Number.isInteger(scoreA) ||
-    !Number.isInteger(scoreB) ||
-    !Number.isInteger(raceTarget) ||
-    raceTarget < 1 ||
-    raceTarget > 999 ||
-    scoreA < 0 ||
-    scoreB < 0 ||
-    scoreA > raceTarget ||
-    scoreB > raceTarget ||
-    (scoreA === raceTarget && scoreB === raceTarget)
-  ) {
+  if (!Number.isInteger(raceTarget) || raceTarget < 1 || raceTarget > 999) {
+    return null;
+  }
+  if (!validateFrameScores(scoreA, scoreB, raceTarget).ok) {
     return null;
   }
 

@@ -15,6 +15,7 @@ import {
   submitSignedRailMetadata,
   type RailMetadata,
 } from "@/lib/enrichment";
+import { validateFrameScores } from "@/lib/fair-odds";
 import type { NetworkId } from "@/lib/network-constants";
 import { validateStreamUrl, validateVenue } from "@/lib/rail-presets";
 
@@ -51,11 +52,16 @@ export function ResolverControlPanel({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const parsedRaceTarget = (() => {
+  const raceTargetResult:
+    | { ok: true; value: number | null }
+    | { ok: false; error: string } = (() => {
     const trimmed = raceTargetInput.trim();
-    if (!trimmed) return null;
+    if (!trimmed) return { ok: true, value: null };
     const n = Number(trimmed);
-    return Number.isInteger(n) && n >= 1 && n <= 999 ? n : NaN;
+    if (!Number.isInteger(n) || n < 1 || n > 999) {
+      return { ok: false, error: "Race target must be a whole number between 1 and 999." };
+    }
+    return { ok: true, value: n };
   })();
 
   async function persistUpdate(next: {
@@ -71,20 +77,19 @@ export function ResolverControlPanel({
       return;
     }
 
-    if (Number.isNaN(parsedRaceTarget)) {
-      setErrorMsg("Race target must be a whole number between 1 and 999.");
+    if (!raceTargetResult.ok) {
+      setErrorMsg(raceTargetResult.error);
       return;
     }
 
-    if (parsedRaceTarget !== null) {
-      if (next.nextScoreA > parsedRaceTarget || next.nextScoreB > parsedRaceTarget) {
-        setErrorMsg(`Frame scores cannot exceed Race to ${parsedRaceTarget}.`);
-        return;
-      }
-      if (next.nextScoreA === parsedRaceTarget && next.nextScoreB === parsedRaceTarget) {
-        setErrorMsg("Both players cannot reach the race target simultaneously.");
-        return;
-      }
+    const scoreCheck = validateFrameScores(
+      next.nextScoreA,
+      next.nextScoreB,
+      raceTargetResult.value,
+    );
+    if (!scoreCheck.ok) {
+      setErrorMsg(scoreCheck.error);
+      return;
     }
 
     const streamCheck = validateStreamUrl(streamUrlInput);
@@ -110,7 +115,7 @@ export function ResolverControlPanel({
         venue: venueCheck.venue,
         scoreA: next.nextScoreA,
         scoreB: next.nextScoreB,
-        raceTarget: parsedRaceTarget,
+        raceTarget: raceTargetResult.value,
         frameNote: frameNoteInput.trim() || null,
       });
 
@@ -129,7 +134,7 @@ export function ResolverControlPanel({
         venue: venueCheck.venue,
         scoreA: next.nextScoreA,
         scoreB: next.nextScoreB,
-        raceTarget: parsedRaceTarget,
+        raceTarget: raceTargetResult.value,
         frameNote: frameNoteInput.trim() || null,
         updatedAt: new Date().toISOString(),
         updatedBy: signer,
@@ -154,7 +159,7 @@ export function ResolverControlPanel({
   }
 
   const maxTarget =
-    parsedRaceTarget !== null && !Number.isNaN(parsedRaceTarget) ? parsedRaceTarget : 999;
+    raceTargetResult.ok && raceTargetResult.value !== null ? raceTargetResult.value : 999;
 
   return (
     <Card>

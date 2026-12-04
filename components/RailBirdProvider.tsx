@@ -47,7 +47,7 @@ export interface RailBirdContextValue {
   resetPracticeBurner: () => Promise<FaucetResult>;
   exportPracticeKey: () => string | null;
   importPracticeKey: (raw: string) => Promise<void>;
-  /** Signs an arbitrary message with the active Practice Mode burner or Live Mode Wallet Standard wallet. */
+  /** Signs an arbitrary message with the active Practice Mode burner (Live Mode Wallet Standard wired in #8). */
   signMessage: ((message: Uint8Array) => Promise<Uint8Array>) | null;
 }
 

@@ -69,14 +69,25 @@ export function OddsHistoryChart({
 
   const points = useMemo<PlottedPoint[]>(() => {
     if (ordered.length === 0) return [];
+    const timestamps = ordered.map((s) => new Date(s.capturedAt).getTime());
+    const validTimestamps = timestamps.every((t) => Number.isFinite(t));
+    const minTs = validTimestamps ? timestamps[0] : 0;
+    const maxTs = validTimestamps ? timestamps[timestamps.length - 1] : 0;
+    const spanMs = maxTs - minTs;
+
     return ordered.map((snapshot, idx) => {
       const clampedProb = Math.min(1, Math.max(0, snapshot.probA));
       const pctA = Math.round(clampedProb * 100);
       const pctB = 100 - pctA;
-      const x =
-        ordered.length === 1
-          ? PAD_LEFT + plotW / 2
-          : PAD_LEFT + (idx / (ordered.length - 1)) * plotW;
+      let ratio: number;
+      if (ordered.length === 1) {
+        ratio = 0.5;
+      } else if (validTimestamps && spanMs > 0) {
+        ratio = (timestamps[idx] - minTs) / spanMs;
+      } else {
+        ratio = idx / (ordered.length - 1);
+      }
+      const x = PAD_LEFT + ratio * plotW;
       const yA = PAD_TOP + (1 - clampedProb) * plotH;
       const yB = PAD_TOP + clampedProb * plotH;
       return { x, yA, yB, pctA, pctB, snapshot };

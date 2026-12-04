@@ -145,7 +145,7 @@ export function ScoreboardFairOddsCard({
 
               <HStack justify="between" align="center" wrap="wrap" gap={2}>
                 <Text type="supporting" color="secondary">
-                  {poolOddsSource === "live-pool" ? "Live Pool Price" : "Opening Odds"}:{" "}
+                  {poolOddsSource === "live-pool" ? "Live Rail Price" : "Opening Odds"}:{" "}
                   {playerA} {poolPctA}% · {playerB} {poolPctB}%
                 </Text>
                 <Text type="supporting" color="secondary">
@@ -153,7 +153,7 @@ export function ScoreboardFairOddsCard({
                     ? `${playerA} is ${edge.edgeMagnitudePctPoints.toFixed(1)} pts cheaper than Fair Odds`
                     : edge.favoredSide === "no"
                       ? `${playerB} is ${edge.edgeMagnitudePctPoints.toFixed(1)} pts cheaper than Fair Odds`
-                      : "Pool price matches mathematical Race-to-N Fair Odds"}
+                      : "Rail price matches mathematical Race-to-N Fair Odds"}
                 </Text>
               </HStack>
             </VStack>
