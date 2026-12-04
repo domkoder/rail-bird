@@ -117,7 +117,7 @@ export function toLifecycleStateInput(
     authority: detail.vault.authority.toBase58(),
     resolver: detail.vault.resolver.toBase58(),
     commitEndTs: detail.vault.commitEndTs.toNumber(),
-    marketEndTs: detail.vault.marketEndTs.toNumber(),
+    marketEndTs: (detail.market?.endTs ?? detail.vault.marketEndTs).toNumber(),
     voidGraceSecs: detail.vault.voidGraceSecs.toNumber(),
     yesTotalUsdc: detail.yesTotalUsdc,
     noTotalUsdc: detail.noTotalUsdc,

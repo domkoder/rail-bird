@@ -60,6 +60,7 @@ export interface RailActionEligibility {
   canSettle: boolean;
   canVoid: boolean;
   canClaimOpeningStake: boolean;
+  hasOpeningStakePayout: boolean;
   openingStakeClaimEstimateUsdc: number;
   canClaimOutcomeShares: boolean;
   winningOutcomeSharesUsdc: number;
@@ -123,7 +124,7 @@ export function deriveRailActions(input: RailLifecycleStateInput): RailActionEli
     phase = "opening-stakes";
     phaseLabel = "Opening Stakes Open";
     phaseTone = "warning";
-  } else if (!minPotMet || !hasValidTwoSidedOdds) {
+  } else if (input.now >= input.marketEndTs || !minPotMet || !hasValidTwoSidedOdds) {
     phase = "refunding";
     phaseLabel = "Refund Available";
     phaseTone = "negative";
@@ -228,6 +229,9 @@ export function deriveRailActions(input: RailLifecycleStateInput): RailActionEli
     winningOutcomeSharesUsdc > 0 &&
     Boolean(input.walletPubkey);
 
+  const hasOpeningStakePayout =
+    canClaimOpeningStake && (input.voided || openingStakeClaimEstimateUsdc > 0);
+
   return {
     phase,
     phaseLabel,
@@ -249,6 +253,7 @@ export function deriveRailActions(input: RailLifecycleStateInput): RailActionEli
     canSettle,
     canVoid,
     canClaimOpeningStake,
+    hasOpeningStakePayout,
     openingStakeClaimEstimateUsdc,
     canClaimOutcomeShares,
     winningOutcomeSharesUsdc,

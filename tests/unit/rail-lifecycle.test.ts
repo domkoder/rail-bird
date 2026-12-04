@@ -120,6 +120,20 @@ describe("deriveRailActions", () => {
     expect(oneSided.hasValidTwoSidedOdds).toBe(false);
     expect(oneSided.canLaunch).toBe(false);
     expect(oneSided.canRefundOpeningStake).toBe(true);
+
+    const expiredUnlaunched = deriveRailActions(
+      baseInput({
+        now: 5_100,
+        yesTotalUsdc: 30,
+        noTotalUsdc: 20,
+        minTotalUsdc: 20,
+        userYesStakeUsdc: 10,
+        walletPubkey: SPECTATOR,
+      }),
+    );
+    expect(expiredUnlaunched.phase).toBe("refunding");
+    expect(expiredUnlaunched.canLaunch).toBe(false);
+    expect(expiredUnlaunched.canRefundOpeningStake).toBe(true);
   });
 
   it("enables Phase 4 Resolve (Resolver-only), Settle (permissionless), and Void (post-grace)", () => {
@@ -207,8 +221,27 @@ describe("deriveRailActions", () => {
     );
     expect(voidedRefund.phase).toBe("voided");
     expect(voidedRefund.canClaimOpeningStake).toBe(true);
+    expect(voidedRefund.hasOpeningStakePayout).toBe(true);
     expect(voidedRefund.openingStakeClaimEstimateUsdc).toBeCloseTo(15, 6);
     expect(voidedRefund.canClaimOutcomeShares).toBe(false);
+
+    const settledLoser = deriveRailActions(
+      baseInput({
+        launched: true,
+        settled: true,
+        marketResolved: true,
+        winningSide: 1,
+        marketWinningSide: 1,
+        yesTotalUsdc: 40,
+        noTotalUsdc: 60,
+        payoutPoolUsdc: 108,
+        userNoStakeUsdc: 10,
+        now: 6_000,
+      }),
+    );
+    expect(settledLoser.canClaimOpeningStake).toBe(true);
+    expect(settledLoser.hasOpeningStakePayout).toBe(false);
+    expect(settledLoser.openingStakeClaimEstimateUsdc).toBe(0);
   });
 });
 

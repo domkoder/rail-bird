@@ -313,6 +313,8 @@ export function RailTerminal({ pda }: { pda: string }) {
   }
 
   const quickStakeAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
+  const submitLabel = (idle: string) =>
+    isSubmitting && actionLabel ? actionLabel : idle;
   const winnerLabel =
     detail && actions
       ? actions.effectiveWinningSide === 1
@@ -386,6 +388,13 @@ export function RailTerminal({ pda }: { pda: string }) {
                           size="sm"
                           color={isPracticeMode ? "blue" : "orange"}
                         />
+                        {detail.allowlist.length > 0 ? (
+                          <Token
+                            label={`Allowlist (${detail.allowlist.length})`}
+                            size="sm"
+                            color="purple"
+                          />
+                        ) : null}
                       </HStack>
                       {verifiedResolver ? (
                         <Token
@@ -601,11 +610,9 @@ export function RailTerminal({ pda }: { pda: string }) {
                           ) : null}
 
                           <Button
-                            label={
-                              isSubmitting && actionLabel
-                                ? actionLabel
-                                : `Lock Opening Stake on ${stakeSide === "yes" ? detail.match.playerA : detail.match.playerB}`
-                            }
+                            label={submitLabel(
+                              `Lock Opening Stake on ${stakeSide === "yes" ? detail.match.playerA : detail.match.playerB}`,
+                            )}
                             variant="primary"
                             isDisabled={!actions.canCommitOpeningStake || isSubmitting}
                             onClick={() => void handleCommitOpeningStake()}
@@ -635,11 +642,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                           ) : null}
 
                           <Button
-                            label={
-                              isSubmitting && actionLabel
-                                ? actionLabel
-                                : "Launch Live Trading"
-                            }
+                            label={submitLabel("Launch Live Trading")}
                             variant="primary"
                             isDisabled={!actions.canLaunch || isSubmitting}
                             onClick={() => void handleLaunchLiveTrading()}
@@ -656,20 +659,18 @@ export function RailTerminal({ pda }: { pda: string }) {
                             status="warning"
                             title="Rail did not launch"
                             description={
-                              !actions.minPotMet
-                                ? `Minimum pot (${formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)}) was not met before the Opening Stakes window closed. Anyone with an Opening Stake can refund permissionlessly.`
-                                : !actions.hasValidTwoSidedOdds
-                                  ? "Opening Stakes were not placed on both players within [1%, 99%] odds. Anyone with an Opening Stake can refund permissionlessly."
-                                  : "This Rail is in Refunding state. Claim your full Opening Stake refund below."
+                              nowSecs >= detail.vault.marketEndTs.toNumber() && !detail.vault.launched
+                                ? "The Match window ended before Live Trading launched. Anyone with an Opening Stake can refund permissionlessly."
+                                : !actions.minPotMet
+                                  ? `Minimum pot (${formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)}) was not met before the Opening Stakes window closed. Anyone with an Opening Stake can refund permissionlessly.`
+                                  : !actions.hasValidTwoSidedOdds
+                                    ? "Opening Stakes were not placed on both players within [1%, 99%] odds. Anyone with an Opening Stake can refund permissionlessly."
+                                    : "This Rail is in Refunding state. Claim your full Opening Stake refund below."
                             }
                           />
 
                           <Button
-                            label={
-                              isSubmitting && actionLabel
-                                ? actionLabel
-                                : "Refund Opening Stake"
-                            }
+                            label={submitLabel("Refund Opening Stake")}
                             variant="primary"
                             isDisabled={!actions.canRefundOpeningStake || isSubmitting}
                             onClick={() => void handleRefundOpeningStake()}
@@ -685,7 +686,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                           <Heading level={2}>Phase 3 · Live Trading Active</Heading>
                           <Banner
                             status="info"
-                            title="Live pool is open"
+                            title="Live Trading is open"
                             description="Opening Stakes are locked in escrow seeding live liquidity and earning trading fees until settlement. Live Buy / Cash Out / 0%-fee Flip controls are wired in #6."
                           />
                         </VStack>
@@ -722,11 +723,9 @@ export function RailTerminal({ pda }: { pda: string }) {
                                 />
                               </SegmentedControl>
                               <Button
-                                label={
-                                  isSubmitting && actionLabel
-                                    ? actionLabel
-                                    : `Resolve Winner: ${resolveSide === "yes" ? detail.match.playerA : detail.match.playerB}`
-                                }
+                                label={submitLabel(
+                                  `Resolve Winner: ${resolveSide === "yes" ? detail.match.playerA : detail.match.playerB}`,
+                                )}
                                 variant="primary"
                                 isDisabled={isSubmitting}
                                 onClick={() => void handleResolveWinner()}
@@ -750,11 +749,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                                 : `If the Resolver does not resolve in time, permissionless Void & Refund unlocks in ${formatCountdown(actions.voidOpensAtTs, nowSecs)}.`}
                             </Text>
                             <Button
-                              label={
-                                isSubmitting && actionLabel
-                                  ? actionLabel
-                                  : "Void & Refund"
-                              }
+                              label={submitLabel("Void & Refund")}
                               variant="secondary"
                               isDisabled={!actions.canVoid || isSubmitting}
                               onClick={() => void handleVoidAndRefund()}
@@ -774,11 +769,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                             description="Anyone can trigger Settle Pool to withdraw live pool liquidity and accrued trading fees back into escrow so Opening Stake winners can claim."
                           />
                           <Button
-                            label={
-                              isSubmitting && actionLabel
-                                ? actionLabel
-                                : "Settle Pool"
-                            }
+                            label={submitLabel("Settle Pool")}
                             variant="primary"
                             isDisabled={!actions.canSettle || isSubmitting}
                             onClick={() => void handleSettlePool()}
@@ -816,21 +807,22 @@ export function RailTerminal({ pda }: { pda: string }) {
                               {actions.canClaimOpeningStake ? (
                                 <VStack gap={2}>
                                   <Text color="secondary">
-                                    Estimated Opening Stake payout:{" "}
-                                    {formatUsdc(
-                                      actions.openingStakeClaimEstimateUsdc,
-                                      networkConfig.usdcSymbol,
-                                    )}
+                                    {actions.hasOpeningStakePayout
+                                      ? `Estimated Opening Stake payout: ${formatUsdc(
+                                          actions.openingStakeClaimEstimateUsdc,
+                                          networkConfig.usdcSymbol,
+                                        )}`
+                                      : "Your Opening Stake was on the non-winning side ($0.00 payout). Close your position to reclaim account rent."}
                                   </Text>
                                   <Button
-                                    label={
-                                      isSubmitting && actionLabel
-                                        ? actionLabel
-                                        : actions.phase === "voided"
-                                          ? "Claim Void Refund"
-                                          : "Claim Opening Stake Payout"
-                                    }
-                                    variant="primary"
+                                    label={submitLabel(
+                                      actions.phase === "voided"
+                                        ? "Claim Void Refund"
+                                        : actions.hasOpeningStakePayout
+                                          ? "Claim Opening Stake Payout"
+                                          : "Close Position & Reclaim Rent",
+                                    )}
+                                    variant={actions.hasOpeningStakePayout ? "primary" : "secondary"}
                                     isDisabled={isSubmitting}
                                     onClick={() => void handleClaimOpeningStake()}
                                   />
@@ -860,11 +852,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                                       )}
                                     </Text>
                                     <Button
-                                      label={
-                                        isSubmitting && actionLabel
-                                          ? actionLabel
-                                          : "Claim Outcome Share Payout"
-                                      }
+                                      label={submitLabel("Claim Outcome Share Payout")}
                                       variant="primary"
                                       isDisabled={isSubmitting}
                                       onClick={() => void handleClaimOutcomeShares()}
@@ -894,7 +882,9 @@ export function RailTerminal({ pda }: { pda: string }) {
                             label={
                               detail.userYesStakeUsdc + detail.userNoStakeUsdc > 0
                                 ? actions.phase === "settled" || actions.phase === "voided"
-                                  ? "Claimable"
+                                  ? actions.hasOpeningStakePayout
+                                    ? "Claimable"
+                                    : "Settled (No Payout)"
                                   : actions.phase === "refunding"
                                     ? "Refundable"
                                     : "Locked in Escrow"
@@ -903,7 +893,9 @@ export function RailTerminal({ pda }: { pda: string }) {
                             size="sm"
                             color={
                               detail.userYesStakeUsdc + detail.userNoStakeUsdc > 0
-                                ? "blue"
+                                ? actions.phase === "settled" && !actions.hasOpeningStakePayout
+                                  ? "gray"
+                                  : "blue"
                                 : "gray"
                             }
                           />
@@ -1004,6 +996,16 @@ export function RailTerminal({ pda }: { pda: string }) {
                           </Text>
                           <Text type="supporting">
                             {Math.round(detail.vault.voidGraceSecs.toNumber() / 60)} min
+                          </Text>
+                        </HStack>
+                        <HStack justify="between" align="center">
+                          <Text type="supporting" color="secondary">
+                            Access
+                          </Text>
+                          <Text type="supporting">
+                            {detail.allowlist.length > 0
+                              ? `Allowlist (${detail.allowlist.length} wallets)`
+                              : "Open to all spectators"}
                           </Text>
                         </HStack>
                       </VStack>
