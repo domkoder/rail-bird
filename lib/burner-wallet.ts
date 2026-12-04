@@ -1,7 +1,6 @@
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import bs58 from "bs58";
-import { DEVNET_FAUCET_URL } from "./network-constants";
 
 const BURNER_STORAGE_KEY = "railbird_practice_burner_v1";
 
@@ -122,12 +121,11 @@ export interface FaucetResult {
 
 export async function requestPracticeFaucet(pubkey: PublicKey): Promise<FaucetResult> {
   try {
-    const res = await fetch(DEVNET_FAUCET_URL, {
+    const res = await fetch("/api/faucet", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         wallet: pubkey.toBase58(),
-        address: pubkey.toBase58(),
       }),
     });
     if (!res.ok) {
