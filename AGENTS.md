@@ -30,6 +30,11 @@ Default five canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, 
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
 
+### Review & database boundaries
+
+- **Code review standards**: `CODING_STANDARDS.md` (read during `/code-review`).
+- **Supabase migrations**: `supabase/migrations/`. Schema additions require `npx supabase db push` and backward-compatible `42703`/`PGRST204` column fallbacks in `lib/supabase-server.ts` and `lib/rail-metadata-write.ts`. Run `yarn smoke:enrichment` against a running dev server to verify live enrichment is not `degraded: true`.
+
 <!-- ASTRYX:START -->
 Astryx v0.7.17 · 174 components
 CLI: run every command as `yarn astryx <cmd>` (shown below as `astryx ...`).

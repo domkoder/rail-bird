@@ -57,6 +57,8 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
+Write `git diff <fixed-point>...HEAD` once to a scratch file and pass its path to both sub-agents so read-only reviewers inspect it via `read_file` without running shell commands or hitting permission prompts.
+
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
 **Standards sub-agent prompt** should include:
