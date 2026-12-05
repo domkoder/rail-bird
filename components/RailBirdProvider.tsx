@@ -13,6 +13,9 @@ import {
   type ReactNode,
 } from "react";
 import type { Keypair, PublicKey } from "@solana/web3.js";
+import type { PmAmmClient } from "@pm-amm/sdk";
+import { WalletProvider, useWallet } from "@solana/wallet-adapter-react";
+import type { Adapter, WalletError } from "@solana/wallet-adapter-base";
 import { ed25519 } from "@noble/curves/ed25519";
 import {
   exportBurnerSecretKey,
@@ -26,10 +29,14 @@ import {
 } from "@/lib/burner-wallet";
 import {
   createBrowserConnection,
+  createBurnerSigningClient,
+  createWalletSigningClient,
   getNetworkConfig,
   type NetworkConfig,
   type NetworkId,
 } from "@/lib/solana-config";
+
+const EMPTY_WALLET_ADAPTERS: Adapter[] = [];
 
 export interface RailBirdContextValue {
   network: NetworkId;
@@ -38,47 +45,128 @@ export interface RailBirdContextValue {
   setNetwork: (network: NetworkId) => void;
   burnerKeypair: Keypair | null;
   publicKey: PublicKey | null;
+  isWalletConnected: boolean;
+  connectedWalletName: string | null;
   balances: WalletBalances;
   isLoadingBalances: boolean;
   isFunding: boolean;
   faucetNotice: FaucetResult | null;
+  walletError: string | null;
+  clearWalletError: () => void;
+  isWalletPickerOpen: boolean;
+  openWalletPicker: () => void;
+  closeWalletPicker: () => void;
   refreshBalances: () => Promise<void>;
   topUpPracticeWallet: () => Promise<FaucetResult | null>;
   resetPracticeBurner: () => Promise<FaucetResult>;
   exportPracticeKey: () => string | null;
   importPracticeKey: (raw: string) => Promise<void>;
-  /** Signs an arbitrary message with the active Practice Mode burner (Live Mode Wallet Standard wired in #8). */
+  /** Creates a signing PmAmmClient bound strictly to the active mode's wallet (Practice burner or Live Wallet Standard). */
+  createSigningClient: () => PmAmmClient;
+  /** Signs an arbitrary message with the active wallet (Practice burner or Live Wallet Standard `signMessage`). */
   signMessage: ((message: Uint8Array) => Promise<Uint8Array>) | null;
 }
 
 const RailBirdContext = createContext<RailBirdContextValue | null>(null);
 
-export function RailBirdProvider({ children }: { children: ReactNode }) {
-  const [network, setNetwork] = useState<NetworkId>("devnet");
+function RailBirdProviderInner({
+  children,
+  walletError,
+  clearWalletError,
+}: {
+  children: ReactNode;
+  walletError: string | null;
+  clearWalletError: () => void;
+}) {
+  const walletAdapter = useWallet();
+
+  const [network, setNetworkState] = useState<NetworkId>("devnet");
   const [burnerKeypair, setBurnerKeypair] = useState<Keypair | null>(null);
-  const [balances, setBalances] = useState<WalletBalances>({ sol: 0, usdc: 0 });
-  const [isLoadingBalances, setIsLoadingBalances] = useState(true);
+  const [balanceState, setBalanceState] = useState<{
+    network: NetworkId | null;
+    walletKey: string | null;
+    balances: WalletBalances;
+  }>({
+    network: null,
+    walletKey: null,
+    balances: { sol: 0, usdc: 0 },
+  });
   const [isFunding, setIsFunding] = useState(false);
   const [faucetNotice, setFaucetNotice] = useState<FaucetResult | null>(null);
+  const [isWalletPickerOpen, setIsWalletPickerOpen] = useState(false);
+
   const autoFundedPubkeyRef = useRef<string | null>(null);
+  const balanceReqIdRef = useRef(0);
+  const networkRef = useRef<NetworkId>(network);
+
+  useEffect(() => {
+    networkRef.current = network;
+  }, [network]);
 
   const networkConfig = useMemo(() => getNetworkConfig(network), [network]);
   const isPracticeMode = network === "devnet";
 
+  const publicKey = isPracticeMode
+    ? (burnerKeypair?.publicKey ?? null)
+    : walletAdapter.connected
+      ? (walletAdapter.publicKey ?? null)
+      : null;
+
+  const isWalletConnected = isPracticeMode
+    ? Boolean(burnerKeypair)
+    : Boolean(walletAdapter.connected && walletAdapter.publicKey);
+
+  const connectedWalletName =
+    !isPracticeMode && walletAdapter.connected
+      ? (walletAdapter.wallet?.adapter.name ?? null)
+      : null;
+
+  const setNetwork = useCallback(
+    (next: NetworkId) => {
+      if (next === networkRef.current) return;
+      networkRef.current = next;
+      balanceReqIdRef.current += 1;
+      setNetworkState(next);
+      clearWalletError();
+      if (next === "mainnet") {
+        setFaucetNotice(null);
+      } else {
+        setIsWalletPickerOpen(false);
+      }
+    },
+    [clearWalletError],
+  );
+
+  const openWalletPicker = useCallback(() => {
+    clearWalletError();
+    setIsWalletPickerOpen(true);
+  }, [clearWalletError]);
+
+  const closeWalletPicker = useCallback(() => {
+    setIsWalletPickerOpen(false);
+  }, []);
+
   const loadBalancesFor = useCallback(
     async (owner: PublicKey, targetNetwork: NetworkId): Promise<WalletBalances> => {
-      setIsLoadingBalances(true);
+      const reqId = ++balanceReqIdRef.current;
+      const ownerKey = owner.toBase58();
       try {
         const cfg = getNetworkConfig(targetNetwork);
         const connection = createBrowserConnection(targetNetwork);
         const next = await fetchWalletBalances(connection, owner, cfg.usdcMint);
-        setBalances(next);
+        if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
+          setBalanceState({ network: targetNetwork, walletKey: ownerKey, balances: next });
+        }
         return next;
       } catch {
-        setBalances({ sol: 0, usdc: 0 });
+        if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
+          setBalanceState({
+            network: targetNetwork,
+            walletKey: ownerKey,
+            balances: { sol: 0, usdc: 0 },
+          });
+        }
         return { sol: 0, usdc: 0 };
-      } finally {
-        setIsLoadingBalances(false);
       }
     },
     [],
@@ -90,8 +178,10 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
       setFaucetNotice(null);
       try {
         const result = await requestPracticeFaucet(keypair.publicKey);
-        setFaucetNotice(result);
-        await loadBalancesFor(keypair.publicKey, "devnet");
+        if (networkRef.current === "devnet") {
+          setFaucetNotice(result);
+          await loadBalancesFor(keypair.publicKey, "devnet");
+        }
         return result;
       } finally {
         setIsFunding(false);
@@ -123,13 +213,40 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
     };
   }, [fundAndRefresh, loadBalancesFor]);
 
-  const publicKey = isPracticeMode ? (burnerKeypair?.publicKey ?? null) : null;
-
-  const refreshBalances = useCallback(async () => {
+  // Reload balances whenever active network or active publicKey changes.
+  const activePubkeyStr = publicKey?.toBase58() ?? null;
+  useEffect(() => {
     if (!publicKey) {
-      setBalances({ sol: 0, usdc: 0 });
+      balanceReqIdRef.current += 1;
       return;
     }
+    let cancelled = false;
+    void (async () => {
+      if (cancelled) return;
+      await loadBalancesFor(publicKey, network);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePubkeyStr, loadBalancesFor, network, publicKey]);
+
+  const balances = useMemo<WalletBalances>(() => {
+    if (
+      activePubkeyStr &&
+      balanceState.network === network &&
+      balanceState.walletKey === activePubkeyStr
+    ) {
+      return balanceState.balances;
+    }
+    return { sol: 0, usdc: 0 };
+  }, [activePubkeyStr, balanceState, network]);
+
+  const effectiveIsLoadingBalances =
+    Boolean(activePubkeyStr) &&
+    (balanceState.network !== network || balanceState.walletKey !== activePubkeyStr);
+
+  const refreshBalances = useCallback(async () => {
+    if (!publicKey) return;
     await loadBalancesFor(publicKey, network);
   }, [loadBalancesFor, network, publicKey]);
 
@@ -161,11 +278,63 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
     [loadBalancesFor],
   );
 
+  const createSigningClient = useCallback((): PmAmmClient => {
+    if (isPracticeMode) {
+      if (!burnerKeypair) {
+        throw new Error(
+          "Practice Mode burner wallet is still initializing. Wait a moment and retry.",
+        );
+      }
+      return createBurnerSigningClient("devnet", burnerKeypair);
+    }
+
+    if (
+      !walletAdapter.connected ||
+      !walletAdapter.publicKey ||
+      !walletAdapter.signTransaction
+    ) {
+      throw new Error(
+        "Connect a Solana wallet in Live Mode before signing Mainnet transactions.",
+      );
+    }
+
+    return createWalletSigningClient("mainnet", {
+      publicKey: walletAdapter.publicKey,
+      signTransaction: walletAdapter.signTransaction,
+      signAllTransactions: walletAdapter.signAllTransactions,
+    });
+  }, [
+    burnerKeypair,
+    isPracticeMode,
+    walletAdapter.connected,
+    walletAdapter.publicKey,
+    walletAdapter.signAllTransactions,
+    walletAdapter.signTransaction,
+  ]);
+
   const signMessage = useMemo(() => {
-    if (!isPracticeMode || !burnerKeypair) return null;
-    const secret = burnerKeypair.secretKey.slice(0, 32);
-    return async (message: Uint8Array): Promise<Uint8Array> => ed25519.sign(message, secret);
-  }, [burnerKeypair, isPracticeMode]);
+    if (isPracticeMode) {
+      if (!burnerKeypair) return null;
+      const secret = burnerKeypair.secretKey.slice(0, 32);
+      return async (message: Uint8Array): Promise<Uint8Array> => ed25519.sign(message, secret);
+    }
+
+    if (
+      !walletAdapter.connected ||
+      !walletAdapter.publicKey ||
+      !walletAdapter.signMessage
+    ) {
+      return null;
+    }
+
+    return walletAdapter.signMessage;
+  }, [
+    burnerKeypair,
+    isPracticeMode,
+    walletAdapter.connected,
+    walletAdapter.publicKey,
+    walletAdapter.signMessage,
+  ]);
 
   const value = useMemo<RailBirdContextValue>(
     () => ({
@@ -175,37 +344,81 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
       setNetwork,
       burnerKeypair,
       publicKey,
+      isWalletConnected,
+      connectedWalletName,
       balances,
-      isLoadingBalances,
+      isLoadingBalances: effectiveIsLoadingBalances,
       isFunding,
       faucetNotice,
+      walletError,
+      clearWalletError,
+      isWalletPickerOpen,
+      openWalletPicker,
+      closeWalletPicker,
       refreshBalances,
       topUpPracticeWallet,
       resetPracticeBurner,
       exportPracticeKey,
       importPracticeKey,
+      createSigningClient,
       signMessage,
     }),
     [
       network,
       networkConfig,
       isPracticeMode,
+      setNetwork,
       burnerKeypair,
       publicKey,
+      isWalletConnected,
+      connectedWalletName,
       balances,
-      isLoadingBalances,
+      effectiveIsLoadingBalances,
       isFunding,
       faucetNotice,
+      walletError,
+      clearWalletError,
+      isWalletPickerOpen,
+      openWalletPicker,
+      closeWalletPicker,
       refreshBalances,
       topUpPracticeWallet,
       resetPracticeBurner,
       exportPracticeKey,
       importPracticeKey,
+      createSigningClient,
       signMessage,
     ],
   );
 
   return <RailBirdContext.Provider value={value}>{children}</RailBirdContext.Provider>;
+}
+
+export function RailBirdProvider({ children }: { children: ReactNode }) {
+  const [walletError, setWalletError] = useState<string | null>(null);
+
+  const handleWalletError = useCallback((error: WalletError) => {
+    setWalletError(error.message || "Wallet action failed.");
+  }, []);
+
+  const clearWalletError = useCallback(() => {
+    setWalletError(null);
+  }, []);
+
+  return (
+    <WalletProvider
+      wallets={EMPTY_WALLET_ADAPTERS}
+      autoConnect={false}
+      onError={handleWalletError}
+    >
+      <RailBirdProviderInner
+        walletError={walletError}
+        clearWalletError={clearWalletError}
+      >
+        {children}
+      </RailBirdProviderInner>
+    </WalletProvider>
+  );
 }
 
 export function useRailBird(): RailBirdContextValue {

@@ -30,6 +30,8 @@ export interface LiveTradePanelProps {
   noPct: number;
   usdcSymbol: string;
   isPracticeMode: boolean;
+  isWalletConnected: boolean;
+  onConnectWallet: () => void;
   walletUsdcBalance: number;
   userYesShares: number;
   userNoShares: number;
@@ -55,6 +57,8 @@ export function LiveTradePanel({
   noPct,
   usdcSymbol,
   isPracticeMode,
+  isWalletConnected,
+  onConnectWallet,
   walletUsdcBalance,
   userYesShares,
   userNoShares,
@@ -232,12 +236,17 @@ export function LiveTradePanel({
             value={rawAmount}
             onChange={setRawAmount}
             placeholder={mode === "buy" ? "10" : "5.00"}
+            status={
+              !quoteResult.ok && rawAmount.trim().length > 0 && mode === "buy" && !isPracticeMode
+                ? { type: "error", message: quoteResult.error }
+                : undefined
+            }
           />
           <Text type="supporting" color="secondary">
             {mode === "buy"
               ? isPracticeMode
                 ? `Available wallet balance: ${formatUsdc(walletUsdcBalance, usdcSymbol)}`
-                : `Available: ${formatUsdc(walletUsdcBalance, usdcSymbol)} · Live Mode cap $${LIVE_MODE_MAX_STAKE_USDC}`
+                : `Available: ${formatUsdc(walletUsdcBalance, usdcSymbol)} · Live Mode cap $${LIVE_MODE_MAX_STAKE_USDC} USDC`
               : mode === "redeem"
                 ? `Redeemable share pairs: ${redeemablePairs.toFixed(2)} (min of ${playerA} & ${playerB} shares)`
                 : `Available ${activePlayerName} Outcome Shares: ${availableSharesForSide.toFixed(2)}`}
@@ -367,15 +376,23 @@ export function LiveTradePanel({
           </Text>
         )}
 
-        <Button
-          label={buttonLabel}
-          variant="primary"
-          isDisabled={!quoteResult.ok || isSubmitting}
-          onClick={() => {
-            if (!quoteResult.ok) return;
-            void onExecuteTrade(quoteResult.quote, side);
-          }}
-        />
+        {!isPracticeMode && !isWalletConnected ? (
+          <Button
+            label="Connect Wallet"
+            variant="primary"
+            onClick={onConnectWallet}
+          />
+        ) : (
+          <Button
+            label={buttonLabel}
+            variant="primary"
+            isDisabled={!quoteResult.ok || isSubmitting}
+            onClick={() => {
+              if (!quoteResult.ok) return;
+              void onExecuteTrade(quoteResult.quote, side);
+            }}
+          />
+        )}
       </VStack>
     </Card>
   );

@@ -132,13 +132,51 @@ export function createReadOnlyClient(network: NetworkId, endpoint?: string): PmA
   });
 }
 
+export interface SigningWallet {
+  publicKey: PublicKey;
+  signTransaction: <T extends Transaction | VersionedTransaction>(tx: T) => Promise<T>;
+  signAllTransactions?: <T extends Transaction | VersionedTransaction>(txs: T[]) => Promise<T[]>;
+}
+
+export function createWalletSigningClient(
+  network: NetworkId,
+  wallet: SigningWallet,
+  endpoint?: string,
+): PmAmmClient {
+  const cfg = getNetworkConfig(network);
+  const connection = createBrowserConnection(network, endpoint);
+
+  const signAllTransactions =
+    wallet.signAllTransactions ??
+    (async <T extends Transaction | VersionedTransaction>(txs: T[]): Promise<T[]> => {
+      const signed: T[] = [];
+      for (const tx of txs) {
+        signed.push(await wallet.signTransaction(tx));
+      }
+      return signed;
+    });
+
+  const anchorWallet = {
+    publicKey: wallet.publicKey,
+    signTransaction: wallet.signTransaction,
+    signAllTransactions,
+  };
+
+  const provider = new AnchorProvider(
+    connection,
+    anchorWallet as ConstructorParameters<typeof AnchorProvider>[1],
+    {
+      commitment: "confirmed",
+    },
+  );
+  return PmAmmClient.fromProvider(provider, cfg.programId, cfg.usdcMint);
+}
+
 export function createBurnerSigningClient(
   network: NetworkId,
   keypair: Keypair,
   endpoint?: string,
 ): PmAmmClient {
-  const cfg = getNetworkConfig(network);
-  const connection = createBrowserConnection(network, endpoint);
   const signTx = <T extends Transaction | VersionedTransaction>(tx: T): T => {
     if ("version" in tx) {
       tx.sign([keypair]);
@@ -148,18 +186,16 @@ export function createBurnerSigningClient(
     return tx;
   };
 
-  const wallet = {
-    publicKey: keypair.publicKey,
-    payer: keypair,
-    signTransaction: async <T extends Transaction | VersionedTransaction>(tx: T): Promise<T> =>
-      signTx(tx),
-    signAllTransactions: async <T extends Transaction | VersionedTransaction>(
-      txs: T[],
-    ): Promise<T[]> => txs.map(signTx),
-  };
-
-  const provider = new AnchorProvider(connection, wallet, {
-    commitment: "confirmed",
-  });
-  return PmAmmClient.fromProvider(provider, cfg.programId, cfg.usdcMint);
+  return createWalletSigningClient(
+    network,
+    {
+      publicKey: keypair.publicKey,
+      signTransaction: async <T extends Transaction | VersionedTransaction>(tx: T): Promise<T> =>
+        signTx(tx),
+      signAllTransactions: async <T extends Transaction | VersionedTransaction>(
+        txs: T[],
+      ): Promise<T[]> => txs.map(signTx),
+    },
+    endpoint,
+  );
 }

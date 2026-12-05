@@ -21,6 +21,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Token } from "@astryxdesign/core/Token";
 import { AppShellNav } from "./AppShellNav";
+import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 import { DISCIPLINES, formatCountdown, formatShortKey } from "@/lib/match-format";
@@ -210,13 +211,7 @@ export function MainBoard() {
               <Button label="Create Rail" variant="primary" href="/create" />
             </HStack>
 
-            {!isPracticeMode ? (
-              <Banner
-                status="warning"
-                title="Live Mode (Solana Mainnet — Real USDC)"
-                description="Experimental, unaudited software. Live Mode uses real USDC on Solana Mainnet with capped stakes. Switch back to Practice Mode anytime for risk-free play money."
-              />
-            ) : null}
+            <LiveModeDisclosureBanner />
 
             <Grid columns={{ minWidth: 220, max: 3 }} gap={4}>
               <Card>

@@ -21,6 +21,7 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Link } from "@astryxdesign/core/Link";
 import { AppShellNav } from "./AppShellNav";
+import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { LiveTradePanel } from "./LiveTradePanel";
 import { OddsHistoryChart } from "./OddsHistoryChart";
 import { RailSharePopover } from "./RailSharePopover";
@@ -29,10 +30,10 @@ import { ScoreboardFairOddsCard } from "./ScoreboardFairOddsCard";
 import { StreamEmbedCard } from "./StreamEmbedCard";
 import { useRailBird } from "./RailBirdProvider";
 import {
-  createBurnerSigningClient,
   createReadOnlyClient,
   type NetworkId,
 } from "@/lib/solana-config";
+import type { PmAmmClient } from "@pm-amm/sdk";
 import {
   createEmptySingleRailEnrichment,
   fetchSingleRailEnrichment,
@@ -100,8 +101,10 @@ export function RailTerminal({ pda }: { pda: string }) {
     network,
     networkConfig,
     isPracticeMode,
-    burnerKeypair,
     publicKey,
+    isWalletConnected,
+    openWalletPicker,
+    createSigningClient,
     signMessage,
     balances,
     refreshBalances,
@@ -127,10 +130,14 @@ export function RailTerminal({ pda }: { pda: string }) {
   const [resolveSide, setResolveSide] = useState<Side>("yes");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionLabel, setActionLabel] = useState<string | null>(null);
-  const [txSuccess, setTxSuccess] = useState<{ message: string; signature: string } | null>(
-    null,
-  );
-  const [txError, setTxError] = useState<string | null>(null);
+  const [txNotice, setTxNotice] = useState<{
+    network: NetworkId;
+    success: { message: string; signature: string } | null;
+    error: string | null;
+  } | null>(null);
+
+  const txSuccess = txNotice?.network === network ? txNotice.success : null;
+  const txError = txNotice?.network === network ? txNotice.error : null;
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -239,20 +246,9 @@ export function RailTerminal({ pda }: { pda: string }) {
     );
   }, [detail, nowSecs]);
 
-  function requireSigningClient() {
-    if (!isPracticeMode || !burnerKeypair || !publicKey) {
-      throw new Error(
-        isPracticeMode
-          ? "Practice Mode burner wallet is still initializing. Wait a moment and retry."
-          : "Live Mode wallet signing is coming in #8. Switch to Practice Mode to sign on Devnet.",
-      );
-    }
-    return createBurnerSigningClient(network, burnerKeypair);
-  }
-
   async function runTxAction(
     label: string,
-    fn: (client: ReturnType<typeof createBurnerSigningClient>, vaultPda: PublicKey) => Promise<string>,
+    fn: (client: PmAmmClient, vaultPda: PublicKey) => Promise<string>,
     successMessage: string,
     snapshotMeta?: {
       eventType: OddsSnapshotEventType;
@@ -260,12 +256,11 @@ export function RailTerminal({ pda }: { pda: string }) {
       tradeAmountUsdc?: number | null;
     },
   ) {
-    setTxError(null);
-    setTxSuccess(null);
+    setTxNotice(null);
     setIsSubmitting(true);
     setActionLabel(label);
     try {
-      const client = requireSigningClient();
+      const client = createSigningClient();
       const vaultPda = new PublicKey(pda);
       const signature = await fn(client, vaultPda);
       if (snapshotMeta) {
@@ -278,11 +273,19 @@ export function RailTerminal({ pda }: { pda: string }) {
           tradeAmountUsdc: snapshotMeta.tradeAmountUsdc ?? null,
         });
       }
-      setTxSuccess({ message: successMessage, signature });
+      setTxNotice({
+        network,
+        success: { message: successMessage, signature },
+        error: null,
+      });
       await refreshBalances();
       setRefreshNonce((n) => n + 1);
     } catch (err) {
-      setTxError(formatActionError(err));
+      setTxNotice({
+        network,
+        success: null,
+        error: formatActionError(err),
+      });
     } finally {
       setIsSubmitting(false);
       setActionLabel(null);
@@ -297,7 +300,7 @@ export function RailTerminal({ pda }: { pda: string }) {
       isLiveMode: !isPracticeMode,
     });
     if (!validation.ok) {
-      setTxError(validation.error);
+      setTxNotice({ network, success: null, error: validation.error });
       return;
     }
     const chosenPlayer =
@@ -422,6 +425,11 @@ export function RailTerminal({ pda }: { pda: string }) {
   }
 
   const quickStakeAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
+  const openingStakeCapExceeded = useMemo(() => {
+    if (isPracticeMode) return false;
+    const parsed = Number(stakeAmountInput.trim());
+    return Number.isFinite(parsed) && parsed > LIVE_MODE_MAX_STAKE_USDC;
+  }, [isPracticeMode, stakeAmountInput]);
   const submitLabel = (idle: string) =>
     isSubmitting && actionLabel ? actionLabel : idle;
   const winnerLabel =
@@ -456,6 +464,8 @@ export function RailTerminal({ pda }: { pda: string }) {
                 <RailSharePopover pda={pda} cluster={networkConfig.solscanCluster} />
               </HStack>
             </HStack>
+
+            <LiveModeDisclosureBanner />
 
             {isLoading && !detail ? (
               <Card>
@@ -736,11 +746,19 @@ export function RailTerminal({ pda }: { pda: string }) {
                               value={stakeAmountInput}
                               onChange={setStakeAmountInput}
                               placeholder="10"
+                              status={
+                                openingStakeCapExceeded
+                                  ? {
+                                      type: "error",
+                                      message: `Live Mode caps each Opening Stake at $${LIVE_MODE_MAX_STAKE_USDC} USDC.`,
+                                    }
+                                  : undefined
+                              }
                             />
                             <Text type="supporting" color="secondary">
                               {isPracticeMode
                                 ? `Available: ${formatUsdc(balances.usdc, networkConfig.usdcSymbol)} (min $1)`
-                                : `Available: ${formatUsdc(balances.usdc, networkConfig.usdcSymbol)} · Live Mode cap $${LIVE_MODE_MAX_STAKE_USDC}`}
+                                : `Available: ${formatUsdc(balances.usdc, networkConfig.usdcSymbol)} · Live Mode cap $${LIVE_MODE_MAX_STAKE_USDC} USDC`}
                             </Text>
                             <HStack gap={2} wrap="wrap">
                               {quickStakeAmounts.map((amt) => (
@@ -763,14 +781,22 @@ export function RailTerminal({ pda }: { pda: string }) {
                             />
                           ) : null}
 
-                          <Button
-                            label={submitLabel(
-                              `Lock Opening Stake on ${stakeSide === "yes" ? detail.match.playerA : detail.match.playerB}`,
-                            )}
-                            variant="primary"
-                            isDisabled={!actions.canCommitOpeningStake || isSubmitting}
-                            onClick={() => void handleCommitOpeningStake()}
-                          />
+                          {!isPracticeMode && !isWalletConnected ? (
+                            <Button
+                              label="Connect Wallet"
+                              variant="primary"
+                              onClick={openWalletPicker}
+                            />
+                          ) : (
+                            <Button
+                              label={submitLabel(
+                                `Lock Opening Stake on ${stakeSide === "yes" ? detail.match.playerA : detail.match.playerB}`,
+                              )}
+                              variant="primary"
+                              isDisabled={!actions.canCommitOpeningStake || isSubmitting}
+                              onClick={() => void handleCommitOpeningStake()}
+                            />
+                          )}
                         </VStack>
                       </Card>
                     ) : null}
@@ -843,6 +869,8 @@ export function RailTerminal({ pda }: { pda: string }) {
                         noPct={detail.odds.noPct}
                         usdcSymbol={networkConfig.usdcSymbol}
                         isPracticeMode={isPracticeMode}
+                        isWalletConnected={isWalletConnected}
+                        onConnectWallet={openWalletPicker}
                         walletUsdcBalance={balances.usdc}
                         userYesShares={detail.userYesSharesUsdc}
                         userNoShares={detail.userNoSharesUsdc}

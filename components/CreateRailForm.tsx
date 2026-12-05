@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
 import { mapAnchorError } from "@pm-amm/sdk";
-import { ed25519 } from "@noble/curves/ed25519";
 import { Layout, LayoutContent, LayoutHeader } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -20,8 +19,8 @@ import { Switch } from "@astryxdesign/core/Switch";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Divider } from "@astryxdesign/core/Divider";
 import { AppShellNav } from "./AppShellNav";
+import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
-import { createBurnerSigningClient } from "@/lib/solana-config";
 import { PRACTICE_TOPUP_TARGET_SOL } from "@/lib/network-constants";
 import { DISCIPLINES, previewRailBirdName, type Discipline } from "@/lib/match-format";
 import {
@@ -54,8 +53,11 @@ export function CreateRailForm() {
     network,
     networkConfig,
     isPracticeMode,
-    burnerKeypair,
     publicKey,
+    isWalletConnected,
+    openWalletPicker,
+    createSigningClient,
+    signMessage,
     balances,
     refreshBalances,
   } = useRailBird();
@@ -125,11 +127,11 @@ export function CreateRailForm() {
     setErrorMessage(null);
     setProgressMessage(null);
 
-    if (!isPracticeMode || !burnerKeypair || !publicKey) {
+    if (!isWalletConnected || !publicKey) {
       setErrorMessage(
         isPracticeMode
           ? "Practice Mode burner wallet is still initializing. Wait a moment and retry."
-          : "Live Mode wallet signing is coming in #8. Switch to Practice Mode to create a Rail on Devnet.",
+          : "Connect a Solana wallet in Live Mode to create a Rail on Mainnet.",
       );
       return;
     }
@@ -201,7 +203,7 @@ export function CreateRailForm() {
 
       // 2. Create on-chain Bet Vault via @pm-amm/sdk
       setProgressMessage("Creating Rail on Solana…");
-      const client = createBurnerSigningClient(network, burnerKeypair);
+      const client = createSigningClient();
       const created = await client.send.createBetVault({
         name: namePreview.formatted,
         commitDurationSecs: resolvedParams.commitDurationSecs,
@@ -212,22 +214,23 @@ export function CreateRailForm() {
         voidGraceSecs: resolvedParams.voidGraceSecs,
       });
 
-      // 3. Always record signed Rail metadata row (title, streamUrl, venue, and created_at for newest-first board order)
-      setProgressMessage("Saving Rail metadata…");
-      await submitSignedRailMetadata({
-        pda: created.betVaultPda,
-        network,
-        signer: publicKey.toBase58(),
-        signMessage: async (msg) =>
-          ed25519.sign(msg, burnerKeypair.secretKey.slice(0, 32)),
-        title: titleValidation.title,
-        streamUrl: streamValidation.url,
-        venue: venueValidation.venue,
-        scoreA: null,
-        scoreB: null,
-        raceTarget: null,
-        frameNote: null,
-      });
+      // 3. Record signed Rail metadata row when wallet supports signMessage
+      if (signMessage) {
+        setProgressMessage("Saving Rail metadata…");
+        await submitSignedRailMetadata({
+          pda: created.betVaultPda,
+          network,
+          signer: publicKey.toBase58(),
+          signMessage,
+          title: titleValidation.title,
+          streamUrl: streamValidation.url,
+          venue: venueValidation.venue,
+          scoreA: null,
+          scoreB: null,
+          raceTarget: null,
+          frameNote: null,
+        });
+      }
 
       await refreshBalances();
       setProgressMessage(`Rail created! Redirecting to /rail/${created.betVaultPda}…`);
@@ -276,13 +279,7 @@ export function CreateRailForm() {
               <Button label="Back to Main Board" variant="ghost" href="/" />
             </HStack>
 
-            {!isPracticeMode ? (
-              <Banner
-                status="warning"
-                title="Live Mode (Solana Mainnet)"
-                description="Switch to Practice Mode to create risk-free Devnet Rails with automatic SOL rent top-up. Mainnet wallet signing arrives in #8."
-              />
-            ) : null}
+            <LiveModeDisclosureBanner />
 
             <VStack gap={3}>
               <Heading level={2}>1. Choose a Cue-Sports Preset</Heading>
@@ -503,23 +500,31 @@ export function CreateRailForm() {
                       ? "Practice Mode automatically tops up your Devnet SOL to 0.08 SOL if needed for account rent."
                       : "Live Mode requires a connected Solana Mainnet wallet."}
                   </Text>
-                  <Button
-                    label={
-                      isSubmitting
-                        ? "Creating Rail…"
-                        : `Create Rail on ${networkConfig.clusterLabel}`
-                    }
-                    variant="primary"
-                    isDisabled={
-                      isSubmitting ||
-                      !namePreview.isValid ||
-                      !titleValidation.ok ||
-                      !streamValidation.ok ||
-                      !venueValidation.ok ||
-                      !isPracticeMode
-                    }
-                    onClick={() => void handleSubmit()}
-                  />
+                  {!isPracticeMode && !isWalletConnected ? (
+                    <Button
+                      label="Connect Wallet"
+                      variant="primary"
+                      onClick={openWalletPicker}
+                    />
+                  ) : (
+                    <Button
+                      label={
+                        isSubmitting
+                          ? "Creating Rail…"
+                          : `Create Rail on ${networkConfig.clusterLabel}`
+                      }
+                      variant="primary"
+                      isDisabled={
+                        isSubmitting ||
+                        !namePreview.isValid ||
+                        !titleValidation.ok ||
+                        !streamValidation.ok ||
+                        !venueValidation.ok ||
+                        !isWalletConnected
+                      }
+                      onClick={() => void handleSubmit()}
+                    />
+                  )}
                 </HStack>
               </VStack>
             </Card>

@@ -13,6 +13,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Divider } from "@astryxdesign/core/Divider";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { useRailBird } from "./RailBirdProvider";
+import { WalletPickerDialog } from "./WalletPickerDialog";
 import { formatShortKey } from "@/lib/match-format";
 import { isNetworkId } from "@/lib/network-constants";
 
@@ -34,10 +35,15 @@ export function AppShellNav() {
     isPracticeMode,
     setNetwork,
     publicKey,
+    isWalletConnected,
+    connectedWalletName,
     balances,
     isLoadingBalances,
     isFunding,
     faucetNotice,
+    isWalletPickerOpen,
+    openWalletPicker,
+    closeWalletPicker,
     topUpPracticeWallet,
     resetPracticeBurner,
     exportPracticeKey,
@@ -134,8 +140,36 @@ export function AppShellNav() {
                   }}
                 />
               </HStack>
+            ) : isWalletConnected && pubkeyStr ? (
+              <HStack gap={2} align="center" wrap="wrap">
+                <Token
+                  label={
+                    isLoadingBalances
+                      ? "Loading…"
+                      : `$${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`
+                  }
+                  size="lg"
+                  color="orange"
+                  onClick={openWalletPicker}
+                />
+                <Button
+                  label={
+                    connectedWalletName
+                      ? `${connectedWalletName} · ${formatShortKey(pubkeyStr)}`
+                      : formatShortKey(pubkeyStr)
+                  }
+                  variant="secondary"
+                  size="sm"
+                  onClick={openWalletPicker}
+                />
+              </HStack>
             ) : (
-              <Token label="Live Mode · USDC" size="md" color="orange" />
+              <Button
+                label="Connect Wallet"
+                variant="primary"
+                size="sm"
+                onClick={openWalletPicker}
+              />
             )}
           </HStack>
         }
@@ -248,6 +282,14 @@ export function AppShellNav() {
           </VStack>
         </VStack>
       </Dialog>
+
+      <WalletPickerDialog
+        isOpen={isWalletPickerOpen}
+        onOpenChange={(open) => {
+          if (open) openWalletPicker();
+          else closeWalletPicker();
+        }}
+      />
     </>
   );
 }

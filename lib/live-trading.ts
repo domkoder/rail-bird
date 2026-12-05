@@ -21,6 +21,7 @@ export interface LiveTradeQuoteInput {
   userYesShares: number;
   userNoShares: number;
   isLiveMode: boolean;
+  maxStakeUsdc?: number;
   now?: number;
 }
 
@@ -134,10 +135,11 @@ export function buildLiveTradeQuote(input: LiveTradeQuoteInput): LiveTradeQuoteR
   }
 
   if (input.mode === "buy") {
-    if (input.isLiveMode && amountIn > LIVE_MODE_MAX_STAKE_USDC) {
+    const maxCap = input.maxStakeUsdc ?? LIVE_MODE_MAX_STAKE_USDC;
+    if (input.isLiveMode && amountIn > maxCap) {
       return {
         ok: false,
-        error: `Live Mode caps each Buy at $${LIVE_MODE_MAX_STAKE_USDC}.`,
+        error: `Live Mode caps each Buy at $${maxCap} USDC.`,
       };
     }
     if (amountIn > input.walletUsdcBalance + BALANCE_EPSILON) {

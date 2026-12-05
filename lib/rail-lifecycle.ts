@@ -1,7 +1,20 @@
 export type SolscanCluster = "devnet" | "mainnet-beta";
 
 export const MIN_OPENING_STAKE_USDC = 1;
-export const LIVE_MODE_MAX_STAKE_USDC = 10;
+export const DEFAULT_LIVE_MODE_MAX_STAKE_USDC = 10;
+
+export function resolveLiveModeMaxStakeUsdc(raw?: string): number {
+  if (!raw) return DEFAULT_LIVE_MODE_MAX_STAKE_USDC;
+  const parsed = Number(raw.trim());
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_LIVE_MODE_MAX_STAKE_USDC;
+  }
+  return parsed;
+}
+
+export const LIVE_MODE_MAX_STAKE_USDC = resolveLiveModeMaxStakeUsdc(
+  process.env.NEXT_PUBLIC_LIVE_MODE_MAX_STAKE_USDC,
+);
 /** On-chain pm-AMM requires at least 5 minutes remaining when launchBetVault creates the live market. */
 export const MIN_LAUNCH_REMAINING_SECS = 300;
 
@@ -274,7 +287,9 @@ export function validateOpeningStakeAmount(input: {
   rawAmount: string;
   walletUsdcBalance: number;
   isLiveMode: boolean;
+  maxStakeUsdc?: number;
 }): StakeValidationResult {
+  const maxCap = input.maxStakeUsdc ?? LIVE_MODE_MAX_STAKE_USDC;
   const trimmed = input.rawAmount.trim();
   if (!trimmed) {
     return { ok: false, error: "Enter an Opening Stake amount." };
@@ -289,10 +304,10 @@ export function validateOpeningStakeAmount(input: {
       error: `Minimum Opening Stake is $${MIN_OPENING_STAKE_USDC}.`,
     };
   }
-  if (input.isLiveMode && amountUsdc > LIVE_MODE_MAX_STAKE_USDC) {
+  if (input.isLiveMode && amountUsdc > maxCap) {
     return {
       ok: false,
-      error: `Live Mode caps each Opening Stake at $${LIVE_MODE_MAX_STAKE_USDC}.`,
+      error: `Live Mode caps each Opening Stake at $${maxCap} USDC.`,
     };
   }
   if (amountUsdc > input.walletUsdcBalance + 1e-9) {
