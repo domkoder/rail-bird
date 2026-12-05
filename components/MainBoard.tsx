@@ -18,11 +18,13 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Link } from "@astryxdesign/core/Link";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Token } from "@astryxdesign/core/Token";
 import { AppShellNav } from "./AppShellNav";
 import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
+import { aggregateAnalytics } from "@/lib/analytics";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 import { DISCIPLINES, formatCountdown, formatShortKey } from "@/lib/match-format";
 import {
@@ -154,21 +156,10 @@ export function MainBoard() {
     [tierRails, disciplineFilter, statusFilter],
   );
 
-  const stats = useMemo(() => {
-    const activeCount = enrichedRails.filter(
-      (r) =>
-        r.status.key !== "settled" &&
-        r.status.key !== "voided" &&
-        r.status.key !== "refunding",
-    ).length;
-    const liveCount = enrichedRails.filter((r) => r.status.key === "live-trading").length;
-    const totalPot = enrichedRails.reduce((sum, r) => sum + r.potUsdc, 0);
-    return {
-      activeCount,
-      liveCount,
-      totalPot,
-    };
-  }, [enrichedRails]);
+  const analytics = useMemo(
+    () => aggregateAnalytics(network, rawRails, enrichment),
+    [network, rawRails, enrichment],
+  );
 
   const disciplineOptions = useMemo(
     () => [
@@ -213,34 +204,59 @@ export function MainBoard() {
 
             <LiveModeDisclosureBanner />
 
-            <Grid columns={{ minWidth: 220, max: 3 }} gap={4}>
-              <Card>
-                <VStack gap={1}>
-                  <Text type="supporting" color="secondary">
-                    Active Rails
-                  </Text>
-                  <Heading level={2}>{stats.activeCount}</Heading>
-                </VStack>
-              </Card>
-              <Card>
-                <VStack gap={1}>
-                  <Text type="supporting" color="secondary">
-                    Live Trading
-                  </Text>
-                  <Heading level={2}>{stats.liveCount}</Heading>
-                </VStack>
-              </Card>
-              <Card>
-                <VStack gap={1}>
-                  <Text type="supporting" color="secondary">
-                    Escrowed Collateral
-                  </Text>
-                  <Heading level={2}>
-                    {formatUsdAmount(stats.totalPot, networkConfig.usdcSymbol)}
-                  </Heading>
-                </VStack>
-              </Card>
-            </Grid>
+            <VStack gap={2}>
+              <HStack justify="between" align="center" gap={2} wrap="wrap">
+                <Text type="supporting" weight="medium" color="secondary">
+                  Live {networkConfig.label} Traction
+                </Text>
+                <Link href="/analytics" type="supporting" weight="medium">
+                  View Analytics
+                </Link>
+              </HStack>
+              <Grid columns={{ minWidth: 220, max: 3 }} gap={4}>
+                <Card>
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      Active Rails
+                    </Text>
+                    <Heading level={2}>{analytics.kpis.activeRails}</Heading>
+                    <Text type="supporting" color="secondary">
+                      {analytics.kpis.liveTradingRails} Live Trading · {analytics.kpis.totalRails}{" "}
+                      total
+                    </Text>
+                  </VStack>
+                </Card>
+                <Card>
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      Total Collateral Escrowed
+                    </Text>
+                    <Heading level={2}>
+                      {formatUsdAmount(analytics.kpis.totalEscrowedUsdc, networkConfig.usdcSymbol)}
+                    </Heading>
+                    <Text type="supporting" color="secondary">
+                      {analytics.kpis.totalOpeningBackers} Opening{" "}
+                      {analytics.kpis.totalOpeningBackers === 1 ? "Stake" : "Stakes"}
+                    </Text>
+                  </VStack>
+                </Card>
+                <Card>
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      Recorded Live Trades
+                    </Text>
+                    <Heading level={2}>{analytics.kpis.recordedLiveTrades}</Heading>
+                    <Text type="supporting" color="secondary">
+                      {analytics.enrichmentDegraded
+                        ? "Solana-only fallback active"
+                        : analytics.kpis.recordedTradeVolumeUsdc > 0
+                          ? `${formatUsdAmount(analytics.kpis.recordedTradeVolumeUsdc, networkConfig.usdcSymbol)} volume`
+                          : "No recorded trades yet"}
+                    </Text>
+                  </VStack>
+                </Card>
+              </Grid>
+            </VStack>
 
             <TabList
               role="tablist"

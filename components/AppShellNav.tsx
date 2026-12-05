@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
+import { usePathname } from "next/navigation";
+import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
@@ -50,6 +51,7 @@ export function AppShellNav() {
     importPracticeKey,
   } = useRailBird();
 
+  const pathname = usePathname();
   const [isBurnerDialogOpen, setIsBurnerDialogOpen] = useState(false);
   const [showExportedKey, setShowExportedKey] = useState(false);
   const [importValue, setImportValue] = useState("");
@@ -99,6 +101,16 @@ export function AppShellNav() {
       <TopNav
         label="RailBird navigation"
         heading={<TopNavHeading heading="RailBird" headingHref="/" />}
+        startContent={
+          <HStack gap={1} align="center">
+            <TopNavItem label="Main Board" href="/" isSelected={pathname === "/"} />
+            <TopNavItem
+              label="Analytics"
+              href="/analytics"
+              isSelected={pathname === "/analytics"}
+            />
+          </HStack>
+        }
         endContent={
           <HStack gap={2} align="center" wrap="wrap" justify="end">
             <SegmentedControl

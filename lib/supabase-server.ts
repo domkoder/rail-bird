@@ -31,6 +31,7 @@ const ODDS_SNAPSHOT_COLUMNS =
   "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature";
 
 const MAX_BOARD_SNAPSHOTS = 1000;
+const MAX_ANALYTICS_SNAPSHOTS = 2000;
 
 interface VerifiedResolverRow {
   pubkey: string;
@@ -308,4 +309,91 @@ export async function readSingleRailEnrichment(
   } catch {
     return createEmptySingleRailEnrichment(network, pda, true);
   }
+}
+
+
+/**
+ * Reads Supabase enrichment for `/api/analytics` with per-table failure isolation
+ * (ADR-0002) and newest-first `odds_snapshots` ordering so recent Live Trades are
+ * always captured. Strictly uses the public publishable/anon key.
+ */
+export async function readAnalyticsEnrichment(
+  network: NetworkId,
+  client: SupabaseClient | null = createSupabaseReadClient(),
+): Promise<BoardEnrichmentPayload> {
+  if (!client) {
+    return createEmptyBoardEnrichment(network, true);
+  }
+
+  let degraded = false;
+
+  const [resolversOutcome, metadataOutcome, snapshotsOutcome] = await Promise.allSettled([
+    client
+      .from("verified_resolvers")
+      .select(VERIFIED_RESOLVER_COLUMNS)
+      .eq("network", network)
+      .eq("is_active", true)
+      .retry(false),
+    (async () => {
+      const initial = await client
+        .from("rail_metadata")
+        .select(RAIL_METADATA_COLUMNS)
+        .eq("network", network)
+        .retry(false);
+      if (isMissingColumnError(initial.error)) {
+        return client
+          .from("rail_metadata")
+          .select(RAIL_METADATA_LEGACY_COLUMNS)
+          .eq("network", network)
+          .retry(false);
+      }
+      return initial;
+    })(),
+    client
+      .from("odds_snapshots")
+      .select(ODDS_SNAPSHOT_COLUMNS)
+      .eq("network", network)
+      .order("captured_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(MAX_ANALYTICS_SNAPSHOTS)
+      .retry(false),
+  ]);
+
+  let verifiedResolvers: Record<string, VerifiedResolver> = {};
+  if (resolversOutcome.status === "fulfilled" && !resolversOutcome.value.error) {
+    verifiedResolvers = indexVerifiedResolvers(
+      resolversOutcome.value.data as VerifiedResolverRow[] | null,
+    );
+  } else {
+    degraded = true;
+  }
+
+  const railMetadata: Record<string, RailMetadata> = {};
+  if (metadataOutcome.status === "fulfilled" && !metadataOutcome.value.error) {
+    for (const row of (metadataOutcome.value.data ?? []) as RailMetadataRow[]) {
+      railMetadata[row.bet_vault_pda] = mapRailMetadata(row);
+    }
+  } else {
+    degraded = true;
+  }
+
+  const oddsSnapshots: Record<string, OddsSnapshot[]> = {};
+  if (snapshotsOutcome.status === "fulfilled" && !snapshotsOutcome.value.error) {
+    for (const row of (snapshotsOutcome.value.data ?? []) as OddsSnapshotRow[]) {
+      const mapped = mapOddsSnapshot(row);
+      const list = oddsSnapshots[mapped.betVaultPda] ?? [];
+      list.push(mapped);
+      oddsSnapshots[mapped.betVaultPda] = list;
+    }
+  } else {
+    degraded = true;
+  }
+
+  return {
+    network,
+    degraded,
+    verifiedResolvers,
+    railMetadata,
+    oddsSnapshots,
+  };
 }
