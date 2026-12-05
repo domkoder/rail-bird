@@ -16,6 +16,17 @@ const VERIFIED_RESOLVER_COLUMNS =
   "pubkey, network, display_name, role, x_handle, avatar_url, is_active";
 const RAIL_METADATA_COLUMNS =
   "bet_vault_pda, network, title, stream_url, venue, score_a, score_b, race_target, frame_note, created_at, updated_at, updated_by";
+const RAIL_METADATA_LEGACY_COLUMNS =
+  "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by";
+
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /does not exist|could not find the .* column/i.test(error.message ?? "")
+  );
+}
 const ODDS_SNAPSHOT_COLUMNS =
   "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature";
 
@@ -168,7 +179,7 @@ export async function readBoardEnrichment(
   }
 
   try {
-    const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
+    const [resolversRes, initialMetadataRes, snapshotsRes] = await Promise.all([
       client
         .from("verified_resolvers")
         .select(VERIFIED_RESOLVER_COLUMNS)
@@ -189,6 +200,14 @@ export async function readBoardEnrichment(
         .limit(MAX_BOARD_SNAPSHOTS)
         .retry(false),
     ]);
+
+    const metadataRes = isMissingColumnError(initialMetadataRes.error)
+      ? await client
+          .from("rail_metadata")
+          .select(RAIL_METADATA_LEGACY_COLUMNS)
+          .eq("network", network)
+          .retry(false)
+      : initialMetadataRes;
 
     if (resolversRes.error || metadataRes.error || snapshotsRes.error) {
       return createEmptyBoardEnrichment(network, true);
@@ -233,7 +252,7 @@ export async function readSingleRailEnrichment(
   }
 
   try {
-    const [resolversRes, metadataRes, snapshotsRes] = await Promise.all([
+    const [resolversRes, initialMetadataRes, snapshotsRes] = await Promise.all([
       client
         .from("verified_resolvers")
         .select(VERIFIED_RESOLVER_COLUMNS)
@@ -256,6 +275,16 @@ export async function readSingleRailEnrichment(
         .order("id", { ascending: true })
         .retry(false),
     ]);
+
+    const metadataRes = isMissingColumnError(initialMetadataRes.error)
+      ? await client
+          .from("rail_metadata")
+          .select(RAIL_METADATA_LEGACY_COLUMNS)
+          .eq("network", network)
+          .eq("bet_vault_pda", pda)
+          .maybeSingle()
+          .retry(false)
+      : initialMetadataRes;
 
     if (resolversRes.error || metadataRes.error || snapshotsRes.error) {
       return createEmptySingleRailEnrichment(network, pda, true);

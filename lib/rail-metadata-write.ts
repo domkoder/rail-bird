@@ -92,28 +92,45 @@ async function defaultUpsertMetadata(
   }
 
   const nowIso = new Date().toISOString();
-  const { data, error } = await admin
+  const basePayload = {
+    bet_vault_pda: input.betVaultPda,
+    network: input.network,
+    stream_url: input.streamUrl,
+    venue: input.venue,
+    score_a: input.scoreA,
+    score_b: input.scoreB,
+    race_target: input.raceTarget,
+    frame_note: input.frameNote,
+    updated_at: nowIso,
+    updated_by: input.updatedBy,
+  };
+
+  let { data, error } = await admin
     .from("rail_metadata")
-    .upsert(
-      {
-        bet_vault_pda: input.betVaultPda,
-        network: input.network,
-        title: input.title,
-        stream_url: input.streamUrl,
-        venue: input.venue,
-        score_a: input.scoreA,
-        score_b: input.scoreB,
-        race_target: input.raceTarget,
-        frame_note: input.frameNote,
-        updated_at: nowIso,
-        updated_by: input.updatedBy,
-      },
-      { onConflict: "bet_vault_pda,network" },
-    )
+    .upsert({ ...basePayload, title: input.title }, { onConflict: "bet_vault_pda,network" })
     .select(
       "bet_vault_pda, network, title, stream_url, venue, score_a, score_b, race_target, frame_note, created_at, updated_at, updated_by",
     )
     .single();
+
+  if (
+    error &&
+    (error.code === "42703" ||
+      error.code === "PGRST204" ||
+      /does not exist|could not find the .* column/i.test(error.message ?? ""))
+  ) {
+    const legacyRes = await admin
+      .from("rail_metadata")
+      .upsert(basePayload, { onConflict: "bet_vault_pda,network" })
+      .select(
+        "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
+      )
+      .single();
+    data = legacyRes.data
+      ? { ...legacyRes.data, title: null, created_at: legacyRes.data.updated_at }
+      : null;
+    error = legacyRes.error;
+  }
 
   if (error || !data) {
     return { ok: false, degraded: true, metadata: null };

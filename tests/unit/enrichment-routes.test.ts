@@ -197,6 +197,83 @@ describe("GET /api/rails/enrichment", () => {
       oddsSnapshots: {},
     });
   });
+
+  it("falls back to legacy rail_metadata columns when title/created_at columns are missing (42703) without wiping out verifiedResolvers or streamUrl", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = SUPABASE_KEY;
+
+    const resolverPubkey = Keypair.generate().publicKey.toBase58();
+    const vaultPda = Keypair.generate().publicKey.toBase58();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.includes("/rest/v1/verified_resolvers")) {
+        return jsonResponse([
+          {
+            pubkey: resolverPubkey,
+            network: "devnet",
+            display_name: "RailBird Watch-Party Desk",
+            role: "Official Watch-Party",
+            x_handle: "@railbird_live",
+            avatar_url: null,
+            is_active: true,
+          },
+        ]);
+      }
+
+      if (url.includes("/rest/v1/rail_metadata")) {
+        if (url.includes("title") || url.includes("created_at")) {
+          return jsonResponse(
+            {
+              code: "42703",
+              details: null,
+              hint: null,
+              message: "column rail_metadata.title does not exist",
+            },
+            400,
+          );
+        }
+        return jsonResponse([
+          {
+            bet_vault_pda: vaultPda,
+            network: "devnet",
+            stream_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            venue: "York Barbican",
+            score_a: 4,
+            score_b: 3,
+            race_target: 10,
+            frame_note: "Frame 8",
+            updated_at: "2026-12-05T10:00:00.000Z",
+            updated_by: resolverPubkey,
+          },
+        ]);
+      }
+
+      if (url.includes("/rest/v1/odds_snapshots")) {
+        return jsonResponse([]);
+      }
+
+      return jsonResponse({ message: "Unexpected URL" }, 404);
+    });
+
+    const req = new Request("http://127.0.0.1:3000/api/rails/enrichment?network=devnet");
+    const res = await getBoardEnrichment(req);
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.degraded).toBe(false);
+    expect(json.verifiedResolvers[resolverPubkey]?.displayName).toBe("RailBird Watch-Party Desk");
+    expect(json.railMetadata[vaultPda]).toMatchObject({
+      betVaultPda: vaultPda,
+      title: null,
+      streamUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      venue: "York Barbican",
+      scoreA: 4,
+      scoreB: 3,
+      createdAt: "2026-12-05T10:00:00.000Z",
+    });
+  });
 });
 
 describe("GET /api/rails/[pda]/enrichment", () => {
@@ -377,6 +454,78 @@ describe("GET /api/rails/[pda]/enrichment", () => {
       verifiedResolvers: {},
       railMetadata: null,
       oddsSnapshots: [],
+    });
+  });
+
+  it("falls back to legacy rail_metadata columns on single-rail enrichment when title/created_at are missing (42703)", async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = SUPABASE_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = SUPABASE_KEY;
+
+    const resolverPubkey = Keypair.generate().publicKey.toBase58();
+    const pda = Keypair.generate().publicKey.toBase58();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+
+      if (url.includes("/rest/v1/verified_resolvers")) {
+        return jsonResponse([
+          {
+            pubkey: resolverPubkey,
+            network: "devnet",
+            display_name: "Crucible Referee Desk",
+            role: "Hall Referee",
+            x_handle: "@crucible_ref",
+            avatar_url: null,
+            is_active: true,
+          },
+        ]);
+      }
+
+      if (url.includes("/rest/v1/rail_metadata")) {
+        if (url.includes("title") || url.includes("created_at")) {
+          return jsonResponse(
+            {
+              code: "42703",
+              details: null,
+              hint: null,
+              message: "column rail_metadata.title does not exist",
+            },
+            400,
+          );
+        }
+        return jsonResponse({
+          bet_vault_pda: pda,
+          network: "devnet",
+          stream_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          venue: "Sheffield",
+          score_a: 3,
+          score_b: 2,
+          race_target: 7,
+          frame_note: "Frame 6",
+          updated_at: "2026-12-05T10:00:00.000Z",
+          updated_by: resolverPubkey,
+        });
+      }
+
+      return jsonResponse([], 200);
+    });
+
+    const req = new Request(`http://127.0.0.1:3000/api/rails/${pda}/enrichment?network=devnet`);
+    const res = await getSingleRailEnrichment(req, {
+      params: Promise.resolve({ pda }),
+    });
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.degraded).toBe(false);
+    expect(json.verifiedResolvers[resolverPubkey]?.displayName).toBe("Crucible Referee Desk");
+    expect(json.railMetadata).toMatchObject({
+      betVaultPda: pda,
+      title: null,
+      streamUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      venue: "Sheffield",
+      scoreA: 3,
+      scoreB: 2,
     });
   });
 });
