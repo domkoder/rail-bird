@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { PublicKey } from "@solana/web3.js";
 import { mapAnchorError } from "@pm-amm/sdk";
 import { ed25519 } from "@noble/curves/ed25519";
-import bs58 from "bs58";
 import { Layout, LayoutContent, LayoutHeader } from "@astryxdesign/core/Layout";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -35,7 +34,7 @@ import {
   validateVenue,
   type RailPresetId,
 } from "@/lib/rail-presets";
-import { buildRailMetadataSignMessage } from "@/lib/metadata-signing";
+import { submitSignedRailMetadata } from "@/lib/enrichment";
 
 function parsePositiveNumberInput(raw: string, label: string): number {
   const trimmed = raw.trim();
@@ -215,11 +214,12 @@ export function CreateRailForm() {
 
       // 3. Always record signed Rail metadata row (title, streamUrl, venue, and created_at for newest-first board order)
       setProgressMessage("Saving Rail metadata…");
-      const timestamp = Date.now();
-      const message = buildRailMetadataSignMessage({
+      await submitSignedRailMetadata({
         pda: created.betVaultPda,
         network,
-        timestamp,
+        signer: publicKey.toBase58(),
+        signMessage: async (msg) =>
+          ed25519.sign(msg, burnerKeypair.secretKey.slice(0, 32)),
         title: titleValidation.title,
         streamUrl: streamValidation.url,
         venue: venueValidation.venue,
@@ -228,24 +228,6 @@ export function CreateRailForm() {
         raceTarget: null,
         frameNote: null,
       });
-      const sigBytes = ed25519.sign(
-        new TextEncoder().encode(message),
-        burnerKeypair.secretKey.slice(0, 32),
-      );
-
-      await fetch(`/api/rails/${encodeURIComponent(created.betVaultPda)}/metadata`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          network,
-          signer: publicKey.toBase58(),
-          signature: bs58.encode(sigBytes),
-          timestamp,
-          title: titleValidation.title,
-          streamUrl: streamValidation.url,
-          venue: venueValidation.venue,
-        }),
-      }).catch(() => undefined);
 
       await refreshBalances();
       setProgressMessage(`Rail created! Redirecting to /rail/${created.betVaultPda}…`);

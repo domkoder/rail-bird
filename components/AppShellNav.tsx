@@ -135,7 +135,7 @@ export function AppShellNav() {
                 />
               </HStack>
             ) : (
-              <Token label="Mainnet · Real USDC" size="md" color="orange" />
+              <Token label="Live Mode · USDC" size="md" color="orange" />
             )}
           </HStack>
         }

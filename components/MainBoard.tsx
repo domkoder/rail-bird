@@ -32,6 +32,7 @@ import {
 import {
   fetchBoardRails,
   filterBoardRails,
+  isCompletedRailStatus,
   isDisciplineFilter,
   isRailTier,
   isStatusFilterGroup,
@@ -300,9 +301,9 @@ export function MainBoard() {
                   }}
                 >
                   <SegmentedControlItem value="all" label="All" />
-                  <SegmentedControlItem value="live" label="Live Trading" />
-                  <SegmentedControlItem value="opening" label="Opening Stakes" />
-                  <SegmentedControlItem value="completed" label="Settled / Voided" />
+                  <SegmentedControlItem value="live" label="Live" />
+                  <SegmentedControlItem value="opening" label="Opening" />
+                  <SegmentedControlItem value="completed" label="Closed" />
                 </SegmentedControl>
               </HStack>
 
@@ -394,10 +395,7 @@ export function MainBoard() {
             ) : (
               <VStack gap={3}>
                 {filteredRails.map((rail: EnrichedBoardRail) => {
-                  const isClosed =
-                    rail.status.key === "settled" ||
-                    rail.status.key === "voided" ||
-                    rail.status.key === "refunding";
+                  const isClosed = isCompletedRailStatus(rail.status.key);
                   const targetTs = rail.launched ? rail.marketEndTs : rail.commitEndTs;
                   const windowPrefix = rail.launched ? "Match ends" : "Stakes close";
                   const cardTitle = rail.metadata?.title
@@ -413,18 +411,13 @@ export function MainBoard() {
                       padding={4}
                     >
                       <VStack gap={3}>
-                        {/* Top row: Tournament kicker + Discipline/Race + Status */}
+                        {/* Top row: Discipline + Race + Status */}
                         <HStack justify="between" align="center" gap={2} wrap="wrap">
                           <HStack gap={2} align="center" wrap="wrap">
                             <Token label={rail.match.discipline} size="sm" />
                             <Text type="supporting" color="secondary">
                               {rail.match.race}
                             </Text>
-                            {rail.metadata?.title ? (
-                              <Text type="label" weight="semibold" color="accent">
-                                {rail.metadata.title}
-                              </Text>
-                            ) : null}
                           </HStack>
                           <Token
                             label={rail.status.label}
@@ -433,9 +426,14 @@ export function MainBoard() {
                           />
                         </HStack>
 
-                        {/* Middle row: Match & Resolver (left) + Live Odds Bar (right) */}
+                        {/* Middle row: Rail Title kicker + Match & Resolver (left) + Live Odds Bar (right) */}
                         <Grid columns={{ minWidth: 260, max: 2 }} gap={4} align="center">
                           <VStack gap={1.5}>
+                            {rail.metadata?.title ? (
+                              <Text type="label" weight="semibold" color="accent">
+                                {rail.metadata.title}
+                              </Text>
+                            ) : null}
                             <HStack gap={2} align="center" wrap="wrap">
                               <Heading level={3}>{rail.match.displayTitle}</Heading>
                               {rail.liveFrameScore ? (
@@ -468,11 +466,6 @@ export function MainBoard() {
                                   Unverified Resolver · {formatShortKey(rail.resolver)}
                                 </Text>
                               )}
-                              {rail.metadata?.venue ? (
-                                <Text type="supporting" color="secondary">
-                                  · {rail.metadata.venue}
-                                </Text>
-                              ) : null}
                             </HStack>
                           </VStack>
 

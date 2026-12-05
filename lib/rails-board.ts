@@ -57,11 +57,15 @@ export type EnrichedBoardRail = BoardRail & {
 
 const DEFAULT_PUBKEY_STR = PublicKey.default.toBase58();
 
-function isCompletedRailStatus(key: RailLifecycleKey): boolean {
+export function isCompletedRailStatus(key: RailLifecycleKey): boolean {
   return key === "settled" || key === "refunding" || key === "voided";
 }
 
-function resolveRailSortTimestamp(rail: BoardRail, metadata: RailMetadata | null): number {
+function resolveRailSortTimestamp(
+  rail: BoardRail,
+  metadata: RailMetadata | null,
+  nowSecs: number,
+): number {
   const iso = metadata?.createdAt ?? metadata?.updatedAt ?? null;
   if (iso) {
     const ms = Date.parse(iso);
@@ -69,12 +73,15 @@ function resolveRailSortTimestamp(rail: BoardRail, metadata: RailMetadata | null
       return ms / 1000;
     }
   }
-  return rail.commitEndTs;
+  // Legacy / on-chain-only Rails have no creation timestamp; clamp future commitEndTs
+  // deadlines to (nowSecs - 1) so an open legacy deadline never outranks a newly created Rail.
+  return Math.min(rail.commitEndTs, nowSecs - 1);
 }
 
 export function sortBoardRailsByRecency<T extends BoardRail>(
   rails: T[],
   getMetadata: (rail: T) => RailMetadata | null = () => null,
+  nowSecs = Math.floor(Date.now() / 1000),
 ): T[] {
   return [...rails].sort((a, b) => {
     const aCompleted = isCompletedRailStatus(a.status.key) ? 1 : 0;
@@ -83,9 +90,11 @@ export function sortBoardRailsByRecency<T extends BoardRail>(
       return aCompleted - bCompleted;
     }
     const tsDiff =
-      resolveRailSortTimestamp(b, getMetadata(b)) -
-      resolveRailSortTimestamp(a, getMetadata(a));
+      resolveRailSortTimestamp(b, getMetadata(b), nowSecs) -
+      resolveRailSortTimestamp(a, getMetadata(a), nowSecs);
     if (tsDiff !== 0) return tsDiff;
+    const deadlineDiff = b.commitEndTs - a.commitEndTs;
+    if (deadlineDiff !== 0) return deadlineDiff;
     return b.potUsdc - a.potUsdc;
   });
 }

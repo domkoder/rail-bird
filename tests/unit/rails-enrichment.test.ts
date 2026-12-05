@@ -235,4 +235,37 @@ describe("mergeBoardEnrichment & splitRailsByTier", () => {
       olderVoided.pda,
     ]);
   });
+
+  it("never lets a legacy Rail with a future commitEndTs outrank a newly created Rail with createdAt", () => {
+    const nowSecs = Math.floor(Date.now() / 1000);
+    const newlyCreated = makeBoardRail({
+      pda: "NewlyCreated1111111111111111111111111111111",
+      status: { key: "opening-stakes", label: "Opening Stakes", tone: "warning" },
+      commitEndTs: nowSecs + 300,
+    });
+    const legacyLongWindow = makeBoardRail({
+      pda: "LegacyLong111111111111111111111111111111111",
+      status: { key: "opening-stakes", label: "Opening Stakes", tone: "warning" },
+      commitEndTs: nowSecs + 7200,
+    });
+
+    const enrichment = createEmptyBoardEnrichment("devnet", false);
+    enrichment.railMetadata[newlyCreated.pda] = {
+      betVaultPda: newlyCreated.pda,
+      network: "devnet",
+      title: "Semi-Final · US Open",
+      streamUrl: null,
+      venue: null,
+      scoreA: null,
+      scoreB: null,
+      raceTarget: null,
+      frameNote: null,
+      createdAt: new Date(nowSecs * 1000).toISOString(),
+      updatedAt: new Date(nowSecs * 1000).toISOString(),
+      updatedBy: null,
+    };
+
+    const merged = mergeBoardEnrichment([legacyLongWindow, newlyCreated], enrichment);
+    expect(merged.map((r) => r.pda)).toEqual([newlyCreated.pda, legacyLongWindow.pda]);
+  });
 });
