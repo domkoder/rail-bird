@@ -75,7 +75,7 @@ Replace the bracketed parts with what actually happened that day.
 
 ## 6. Deploying the landing page (free, about 3 minutes)
 
-The page is a single static file at `landing/index.html`.
+The page lives in the `landing` folder: `index.html` plus its fonts, images and video. Deploy the whole folder.
 
 **Option A: Netlify Drop (fastest):** go to app.netlify.com/drop and drag the `landing` folder onto the page. You get a live URL immediately.
 
