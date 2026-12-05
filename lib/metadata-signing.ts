@@ -4,6 +4,7 @@ export interface MetadataSigningFields {
   pda: string;
   network: NetworkId;
   timestamp: number;
+  title?: string | null;
   streamUrl: string | null;
   venue: string | null;
   scoreA: number | null;
@@ -22,6 +23,7 @@ export function buildRailMetadataSignMessage(fields: MetadataSigningFields): str
     `pda:${fields.pda}`,
     `network:${fields.network}`,
     `timestamp:${fields.timestamp}`,
+    `title:${fields.title ?? ""}`,
     `streamUrl:${fields.streamUrl ?? ""}`,
     `venue:${fields.venue ?? ""}`,
     `scoreA:${fields.scoreA ?? ""}`,

@@ -30,6 +30,7 @@ import {
   RACE_OPTIONS,
   RAIL_PRESETS,
   resolveRailCreationParams,
+  validateRailTitle,
   validateStreamUrl,
   validateVenue,
   type RailPresetId,
@@ -68,6 +69,7 @@ export function CreateRailForm() {
   const [discipline, setDiscipline] = useState<Discipline>(initialPreset.defaultDiscipline);
   const [race, setRace] = useState<string>(initialPreset.defaultRace);
 
+  const [railTitle, setRailTitle] = useState("");
   const [streamUrl, setStreamUrl] = useState("");
   const [venue, setVenue] = useState("");
 
@@ -92,6 +94,7 @@ export function CreateRailForm() {
     [discipline, race, playerA, playerB],
   );
 
+  const titleValidation = useMemo(() => validateRailTitle(railTitle), [railTitle]);
   const streamValidation = useMemo(() => validateStreamUrl(streamUrl), [streamUrl]);
   const venueValidation = useMemo(() => validateVenue(venue), [venue]);
 
@@ -134,6 +137,11 @@ export function CreateRailForm() {
 
     if (!namePreview.isValid) {
       setErrorMessage(namePreview.error ?? "Fix the Match title before submitting.");
+      return;
+    }
+
+    if (!titleValidation.ok) {
+      setErrorMessage(titleValidation.error);
       return;
     }
 
@@ -205,39 +213,39 @@ export function CreateRailForm() {
         voidGraceSecs: resolvedParams.voidGraceSecs,
       });
 
-      // 3. Optional signed metadata write (streamUrl / venue)
-      if (streamValidation.url || venueValidation.venue) {
-        setProgressMessage("Saving stream and venue metadata…");
-        const timestamp = Date.now();
-        const message = buildRailMetadataSignMessage({
-          pda: created.betVaultPda,
+      // 3. Always record signed Rail metadata row (title, streamUrl, venue, and created_at for newest-first board order)
+      setProgressMessage("Saving Rail metadata…");
+      const timestamp = Date.now();
+      const message = buildRailMetadataSignMessage({
+        pda: created.betVaultPda,
+        network,
+        timestamp,
+        title: titleValidation.title,
+        streamUrl: streamValidation.url,
+        venue: venueValidation.venue,
+        scoreA: null,
+        scoreB: null,
+        raceTarget: null,
+        frameNote: null,
+      });
+      const sigBytes = ed25519.sign(
+        new TextEncoder().encode(message),
+        burnerKeypair.secretKey.slice(0, 32),
+      );
+
+      await fetch(`/api/rails/${encodeURIComponent(created.betVaultPda)}/metadata`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
           network,
+          signer: publicKey.toBase58(),
+          signature: bs58.encode(sigBytes),
           timestamp,
+          title: titleValidation.title,
           streamUrl: streamValidation.url,
           venue: venueValidation.venue,
-          scoreA: null,
-          scoreB: null,
-          raceTarget: null,
-          frameNote: null,
-        });
-        const sigBytes = ed25519.sign(
-          new TextEncoder().encode(message),
-          burnerKeypair.secretKey.slice(0, 32),
-        );
-
-        await fetch(`/api/rails/${encodeURIComponent(created.betVaultPda)}/metadata`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            network,
-            signer: publicKey.toBase58(),
-            signature: bs58.encode(sigBytes),
-            timestamp,
-            streamUrl: streamValidation.url,
-            venue: venueValidation.venue,
-          }),
-        }).catch(() => undefined);
-      }
+        }),
+      }).catch(() => undefined);
 
       await refreshBalances();
       setProgressMessage(`Rail created! Redirecting to /rail/${created.betVaultPda}…`);
@@ -266,7 +274,7 @@ export function CreateRailForm() {
         </LayoutHeader>
       }
       content={
-        <LayoutContent role="main" padding={6}>
+        <LayoutContent role="main" padding={4}>
           <VStack gap={6}>
             <HStack gap={3} align="center" justify="between" wrap="wrap">
               <VStack gap={1}>
@@ -296,7 +304,7 @@ export function CreateRailForm() {
 
             <VStack gap={3}>
               <Heading level={2}>1. Choose a Cue-Sports Preset</Heading>
-              <Grid columns={3} gap={4}>
+              <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
                 {RAIL_PRESETS.map((preset) => {
                   const isSelected = preset.id === presetId;
                   return (
@@ -338,7 +346,7 @@ export function CreateRailForm() {
               <VStack gap={5}>
                 <Heading level={2}>2. Match Details</Heading>
 
-                <Grid columns={2} gap={4}>
+                <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
                   <TextInput
                     label="Player A"
                     value={playerA}
@@ -355,7 +363,7 @@ export function CreateRailForm() {
                   />
                 </Grid>
 
-                <Grid columns={2} gap={4}>
+                <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
                   <Selector
                     label="Discipline"
                     options={disciplineOptions}
@@ -396,8 +404,20 @@ export function CreateRailForm() {
                 <Divider />
 
                 <VStack gap={3}>
-                  <Heading level={3}>Watch-Party Stream & Venue (Optional)</Heading>
-                  <Grid columns={2} gap={4}>
+                  <Heading level={3}>Tournament Title, Stream & Venue (Optional)</Heading>
+                  <TextInput
+                    label="Rail Title (Tournament / Round)"
+                    isOptional
+                    placeholder="e.g. Quarter-Final · Phoenix Open 2026"
+                    value={railTitle}
+                    onChange={setRailTitle}
+                    status={
+                      !titleValidation.ok
+                        ? { type: "error", message: titleValidation.error }
+                        : undefined
+                    }
+                  />
+                  <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
                     <TextInput
                       label="Stream URL (YouTube or Twitch)"
                       type="url"
@@ -438,7 +458,7 @@ export function CreateRailForm() {
 
                   {showAdvanced ? (
                     <VStack gap={4}>
-                      <Grid columns={2} gap={4}>
+                      <Grid columns={{ minWidth: 220, max: 2 }} gap={4}>
                         <TextInput
                           label={`Minimum Pot (${networkConfig.usdcSymbol})`}
                           inputMode="numeric"
@@ -452,7 +472,7 @@ export function CreateRailForm() {
                           onChange={setLpPctInput}
                         />
                       </Grid>
-                      <Grid columns={3} gap={4}>
+                      <Grid columns={{ minWidth: 180, max: 3 }} gap={4}>
                         <TextInput
                           label="Opening Stakes Window (min)"
                           inputMode="numeric"
@@ -511,6 +531,7 @@ export function CreateRailForm() {
                     isDisabled={
                       isSubmitting ||
                       !namePreview.isValid ||
+                      !titleValidation.ok ||
                       !streamValidation.ok ||
                       !venueValidation.ok ||
                       !isPracticeMode

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
-import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
+import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
@@ -29,7 +28,6 @@ function formatUsdc(value: number): string {
 }
 
 export function AppShellNav() {
-  const pathname = usePathname();
   const {
     network,
     networkConfig,
@@ -94,31 +92,9 @@ export function AppShellNav() {
     <>
       <TopNav
         label="RailBird navigation"
-        heading={
-          <TopNavHeading
-            heading="RailBird"
-            headingHref="/"
-            headerEndContent={
-              <Token
-                label={networkConfig.label}
-                size="sm"
-                color={isPracticeMode ? "blue" : "orange"}
-              />
-            }
-          />
-        }
-        startContent={
-          <HStack gap={1} align="center">
-            <TopNavItem label="Main Board" href="/" isSelected={pathname === "/"} />
-            <TopNavItem
-              label="Create Rail"
-              href="/create"
-              isSelected={pathname === "/create"}
-            />
-          </HStack>
-        }
+        heading={<TopNavHeading heading="RailBird" headingHref="/" />}
         endContent={
-          <HStack gap={3} align="center" wrap="wrap">
+          <HStack gap={2} align="center" wrap="wrap" justify="end">
             <SegmentedControl
               label="Mode"
               size="sm"
@@ -127,30 +103,29 @@ export function AppShellNav() {
                 if (isNetworkId(val)) setNetwork(val);
               }}
             >
-              <SegmentedControlItem value="devnet" label="Practice Mode" />
-              <SegmentedControlItem value="mainnet" label="Live Mode" />
+              <SegmentedControlItem value="devnet" label="Practice" />
+              <SegmentedControlItem value="mainnet" label="Live" />
             </SegmentedControl>
 
             {isPracticeMode ? (
               <HStack gap={2} align="center" wrap="wrap">
-                <Text type="supporting" weight="medium">
-                  {isLoadingBalances
-                    ? "Loading balances…"
-                    : `${formatSol(balances.sol)} SOL · ${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`}
-                </Text>
-                {pubkeyStr ? (
-                  <Token label={formatShortKey(pubkeyStr)} size="sm" color="gray" />
-                ) : null}
-                <Button
-                  label={isFunding ? "Topping Up…" : "Top Up"}
-                  variant="secondary"
-                  size="sm"
-                  isDisabled={isFunding || !publicKey}
-                  onClick={() => void topUpPracticeWallet()}
+                <Token
+                  label={
+                    isLoadingBalances
+                      ? "Loading…"
+                      : `$${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`
+                  }
+                  size="lg"
+                  color="green"
+                  onClick={() => {
+                    setDialogStatus(null);
+                    setImportError(null);
+                    setIsBurnerDialogOpen(true);
+                  }}
                 />
                 <Button
-                  label="Burner"
-                  variant="ghost"
+                  label={pubkeyStr ? formatShortKey(pubkeyStr) : "Wallet"}
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setDialogStatus(null);
@@ -160,7 +135,7 @@ export function AppShellNav() {
                 />
               </HStack>
             ) : (
-              <Token label="Solana Mainnet · Opt-in Real USDC" size="sm" color="orange" />
+              <Token label="Mainnet · Real USDC" size="md" color="orange" />
             )}
           </HStack>
         }
@@ -175,7 +150,7 @@ export function AppShellNav() {
             setImportError(null);
           }
         }}
-        width={520}
+        width="min(520px, calc(100vw - 32px))"
         padding={5}
       >
         <VStack gap={4}>

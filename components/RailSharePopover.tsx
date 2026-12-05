@@ -12,9 +12,43 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Link } from "@astryxdesign/core/Link";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Spinner } from "@astryxdesign/core/Spinner";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Banner } from "@astryxdesign/core/Banner";
 import { buildRailShareLinks, type SolscanCluster } from "@/lib/rail-lifecycle";
 
 const emptySubscribe = () => () => {};
+
+async function copyTextWithFallback(value: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback (e.g. non-HTTPS origin or popover focus trap)
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.top = "-9999px";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return copied;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
 
 export function RailSharePopover({
   pda,
@@ -31,6 +65,7 @@ export function RailSharePopover({
   );
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<"rail" | "overlay" | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const links = useMemo(
     () => buildRailShareLinks({ origin, pda, cluster }),
@@ -57,14 +92,15 @@ export function RailSharePopover({
   }, [isOpen, links.railUrl]);
 
   async function handleCopy(field: "rail" | "overlay", value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
+    setCopyError(null);
+    const ok = await copyTextWithFallback(value);
+    if (ok) {
       setCopiedField(field);
       setTimeout(() => {
         setCopiedField((prev) => (prev === field ? null : prev));
       }, 2000);
-    } catch {
-      // Clipboard API may be unavailable in restricted contexts
+    } else {
+      setCopyError("Clipboard access was blocked. Select and copy the URL directly above.");
     }
   }
 
@@ -72,10 +108,17 @@ export function RailSharePopover({
     <Popover
       label="Share & QR"
       isOpen={isOpen}
-      onOpenChange={setIsOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) {
+          setCopyError(null);
+          setCopiedField(null);
+        }
+      }}
       placement="below"
       alignment="end"
-      width={340}
+      presentation="adaptive"
+      width="min(380px, calc(100vw - 32px))"
       padding={4}
       content={
         <VStack gap={3}>
@@ -102,45 +145,47 @@ export function RailSharePopover({
 
           <Divider />
 
-          <VStack gap={2}>
-            <HStack justify="between" align="center" gap={2}>
-              <VStack gap={0.5}>
-                <Text type="label" weight="semibold">
-                  Rail Link
-                </Text>
-                <Text type="code" color="secondary" maxLines={1}>
-                  {links.railUrl}
-                </Text>
-              </VStack>
-              <Button
-                label={copiedField === "rail" ? "Copied" : "Copy Rail Link"}
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleCopy("rail", links.railUrl)}
+          <VStack gap={3}>
+            <VStack gap={1.5}>
+              <TextInput
+                label="Rail Link"
+                value={links.railUrl}
+                onChange={() => undefined}
+                isReadOnly
               />
-            </HStack>
+              <HStack justify="end">
+                <Button
+                  label={copiedField === "rail" ? "Copied!" : "Copy Rail Link"}
+                  variant={copiedField === "rail" ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => void handleCopy("rail", links.railUrl)}
+                />
+              </HStack>
+            </VStack>
 
-            <HStack justify="between" align="center" gap={2}>
-              <VStack gap={0.5}>
-                <Text type="label" weight="semibold">
-                  OBS Overlay URL
-                </Text>
-                <Text type="code" color="secondary" maxLines={1}>
-                  {links.overlayUrl}
-                </Text>
-              </VStack>
-              <Button
-                label={copiedField === "overlay" ? "Copied" : "Copy Overlay URL"}
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleCopy("overlay", links.overlayUrl)}
+            <VStack gap={1.5}>
+              <TextInput
+                label="OBS Overlay URL"
+                value={links.overlayUrl}
+                onChange={() => undefined}
+                isReadOnly
               />
-            </HStack>
+              <HStack justify="end">
+                <Button
+                  label={copiedField === "overlay" ? "Copied!" : "Copy Overlay URL"}
+                  variant={copiedField === "overlay" ? "primary" : "secondary"}
+                  size="sm"
+                  onClick={() => void handleCopy("overlay", links.overlayUrl)}
+                />
+              </HStack>
+            </VStack>
+
+            {copyError ? <Banner status="warning" title={copyError} /> : null}
           </VStack>
 
           <Divider />
 
-          <HStack justify="between" align="center">
+          <HStack justify="between" align="center" wrap="wrap" gap={2}>
             <Text type="supporting" color="secondary">
               On-chain Escrow
             </Text>

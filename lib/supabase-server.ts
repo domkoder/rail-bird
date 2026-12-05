@@ -15,7 +15,7 @@ import {
 const VERIFIED_RESOLVER_COLUMNS =
   "pubkey, network, display_name, role, x_handle, avatar_url, is_active";
 const RAIL_METADATA_COLUMNS =
-  "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by";
+  "bet_vault_pda, network, title, stream_url, venue, score_a, score_b, race_target, frame_note, created_at, updated_at, updated_by";
 const ODDS_SNAPSHOT_COLUMNS =
   "id, bet_vault_pda, network, captured_at, prob_a, pot_usdc, event_type, trade_side, trade_amount_usdc, tx_signature";
 
@@ -34,12 +34,14 @@ interface VerifiedResolverRow {
 interface RailMetadataRow {
   bet_vault_pda: string;
   network: NetworkId;
+  title?: string | null;
   stream_url: string | null;
   venue: string | null;
   score_a: number | null;
   score_b: number | null;
   race_target: number | null;
   frame_note: string | null;
+  created_at?: string | null;
   updated_at: string;
   updated_by: string | null;
 }
@@ -73,12 +75,14 @@ function mapRailMetadata(row: RailMetadataRow): RailMetadata {
   return {
     betVaultPda: row.bet_vault_pda,
     network: row.network,
+    title: row.title ?? null,
     streamUrl: row.stream_url,
     venue: row.venue,
     scoreA: row.score_a,
     scoreB: row.score_b,
     raceTarget: row.race_target,
     frameNote: row.frame_note,
+    createdAt: row.created_at ?? row.updated_at,
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
   };

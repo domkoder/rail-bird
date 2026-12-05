@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Keypair } from "@solana/web3.js";
 import { DISCIPLINES, previewRailBirdName } from "@/lib/match-format";
 import {
+  MAX_RAIL_TITLE_LEN,
   RAIL_PRESETS,
   resolveRailCreationParams,
+  validateRailTitle,
   validateStreamUrl,
 } from "@/lib/rail-presets";
 
@@ -67,6 +69,12 @@ describe("RAIL_PRESETS & resolveRailCreationParams", () => {
         resolver: "not-a-valid-pubkey",
       }),
     ).toThrow(/invalid resolver/i);
+
+    // Enforces >= 600s (10 min) match duration so launchBetVault always has a 5-min launch buffer
+    const clampedShort = resolveRailCreationParams("quick-hall", "devnet", creator, {
+      matchMins: 5,
+    });
+    expect(clampedShort.marketDurationSecs).toBe(600);
   });
 });
 
@@ -133,5 +141,25 @@ describe("validateStreamUrl", () => {
     expect(validateStreamUrl("javascript:alert(1)").ok).toBe(false);
     expect(validateStreamUrl("https://evil.example.com/stream").ok).toBe(false);
     expect(validateStreamUrl("https://youtube.com.evil.com/watch?v=1").ok).toBe(false);
+  });
+});
+
+describe("validateRailTitle", () => {
+  it("accepts blank input as null and trims valid tournament/round titles", () => {
+    expect(validateRailTitle("")).toEqual({ ok: true, title: null });
+    expect(validateRailTitle("   ")).toEqual({ ok: true, title: null });
+    expect(validateRailTitle("  Quarter-Final · Phoenix Open 2026 🔥  ")).toEqual({
+      ok: true,
+      title: "Quarter-Final · Phoenix Open 2026 🔥",
+    });
+  });
+
+  it("rejects titles exceeding MAX_RAIL_TITLE_LEN characters", () => {
+    const tooLong = "A".repeat(MAX_RAIL_TITLE_LEN + 1);
+    const result = validateRailTitle(tooLong);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/160/);
+    }
   });
 });

@@ -442,7 +442,7 @@ export function RailTerminal({ pda }: { pda: string }) {
         </LayoutHeader>
       }
       content={
-        <LayoutContent role="main" padding={6}>
+        <LayoutContent role="main" padding={4}>
           <VStack gap={6}>
             <HStack gap={3} align="center" justify="between" wrap="wrap">
               <Button label="Back to Main Board" variant="secondary" href="/" />
@@ -517,6 +517,11 @@ export function RailTerminal({ pda }: { pda: string }) {
                     </HStack>
 
                     <VStack gap={1}>
+                      {enrichment.railMetadata?.title ? (
+                        <Text type="label" weight="semibold" color="accent">
+                          {enrichment.railMetadata.title}
+                        </Text>
+                      ) : null}
                       <Heading level={1}>{detail.match.displayTitle}</Heading>
                       <HStack gap={3} align="center" wrap="wrap">
                         {verifiedResolver ? (
@@ -647,7 +652,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                 </Card>
 
                 {/* Main Watch-Party & Trading Workspace */}
-                <Grid columns={{ minWidth: 360, max: 2 }} gap={6}>
+                <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
                   {/* Left Column: Watch-Party Stage (Stream, Scoreboard & Fair Odds, Odds Chart, Resolver Panel) */}
                   <VStack gap={4}>
                     <StreamEmbedCard

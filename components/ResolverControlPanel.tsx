@@ -17,7 +17,7 @@ import {
 } from "@/lib/enrichment";
 import { validateFrameScores } from "@/lib/fair-odds";
 import type { NetworkId } from "@/lib/network-constants";
-import { validateStreamUrl, validateVenue } from "@/lib/rail-presets";
+import { validateRailTitle, validateStreamUrl, validateVenue } from "@/lib/rail-presets";
 
 export function ResolverControlPanel({
   pda,
@@ -45,6 +45,7 @@ export function ResolverControlPanel({
   const [raceTargetInput, setRaceTargetInput] = useState<string>(
     String(metadata?.raceTarget ?? defaultRaceTarget ?? 10),
   );
+  const [railTitleInput, setRailTitleInput] = useState<string>(metadata?.title ?? "");
   const [frameNoteInput, setFrameNoteInput] = useState<string>(metadata?.frameNote ?? "");
   const [streamUrlInput, setStreamUrlInput] = useState<string>(metadata?.streamUrl ?? "");
   const [venueInput, setVenueInput] = useState<string>(metadata?.venue ?? "");
@@ -92,6 +93,12 @@ export function ResolverControlPanel({
       return;
     }
 
+    const titleCheck = validateRailTitle(railTitleInput);
+    if (!titleCheck.ok) {
+      setErrorMsg(titleCheck.error);
+      return;
+    }
+
     const streamCheck = validateStreamUrl(streamUrlInput);
     if (!streamCheck.ok) {
       setErrorMsg(streamCheck.error);
@@ -111,6 +118,7 @@ export function ResolverControlPanel({
         network,
         signer,
         signMessage,
+        title: titleCheck.title,
         streamUrl: streamCheck.url,
         venue: venueCheck.venue,
         scoreA: next.nextScoreA,
@@ -130,12 +138,14 @@ export function ResolverControlPanel({
       const resolvedMetadata: RailMetadata = result.metadata ?? {
         betVaultPda: pda,
         network,
+        title: titleCheck.title,
         streamUrl: streamCheck.url,
         venue: venueCheck.venue,
         scoreA: next.nextScoreA,
         scoreB: next.nextScoreB,
         raceTarget: raceTargetResult.value,
         frameNote: frameNoteInput.trim() || null,
+        createdAt: metadata?.createdAt ?? new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         updatedBy: signer,
       };
@@ -252,8 +262,16 @@ export function ResolverControlPanel({
 
         <Divider />
 
-        {/* Stream URL, Race Target, Venue & Frame Note */}
+        {/* Rail Title, Stream URL, Race Target, Venue & Frame Note */}
         <VStack gap={3}>
+          <TextInput
+            label="Rail Title (Tournament / Round)"
+            isOptional
+            value={railTitleInput}
+            onChange={setRailTitleInput}
+            placeholder="e.g. Quarter-Final · Phoenix Open 2026"
+          />
+
           <TextInput
             label="Livestream URL (YouTube or Twitch)"
             value={streamUrlInput}

@@ -57,6 +57,39 @@ export type EnrichedBoardRail = BoardRail & {
 
 const DEFAULT_PUBKEY_STR = PublicKey.default.toBase58();
 
+function isCompletedRailStatus(key: RailLifecycleKey): boolean {
+  return key === "settled" || key === "refunding" || key === "voided";
+}
+
+function resolveRailSortTimestamp(rail: BoardRail, metadata: RailMetadata | null): number {
+  const iso = metadata?.createdAt ?? metadata?.updatedAt ?? null;
+  if (iso) {
+    const ms = Date.parse(iso);
+    if (Number.isFinite(ms)) {
+      return ms / 1000;
+    }
+  }
+  return rail.commitEndTs;
+}
+
+export function sortBoardRailsByRecency<T extends BoardRail>(
+  rails: T[],
+  getMetadata: (rail: T) => RailMetadata | null = () => null,
+): T[] {
+  return [...rails].sort((a, b) => {
+    const aCompleted = isCompletedRailStatus(a.status.key) ? 1 : 0;
+    const bCompleted = isCompletedRailStatus(b.status.key) ? 1 : 0;
+    if (aCompleted !== bCompleted) {
+      return aCompleted - bCompleted;
+    }
+    const tsDiff =
+      resolveRailSortTimestamp(b, getMetadata(b)) -
+      resolveRailSortTimestamp(a, getMetadata(a));
+    if (tsDiff !== 0) return tsDiff;
+    return b.potUsdc - a.potUsdc;
+  });
+}
+
 function chunkArray<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let i = 0; i < items.length; i += size) {
@@ -131,25 +164,7 @@ export async function fetchBoardRails(
     };
   });
 
-  // Sort: Live Trading first, then Opening Stakes / Ready to Launch, then Awaiting Resolution, then Settled/Voided;
-  // tie-break by larger pot descending.
-  const order: Record<RailLifecycleKey, number> = {
-    "live-trading": 0,
-    "opening-stakes": 1,
-    "ready-to-launch": 2,
-    "awaiting-resolution": 3,
-    settled: 4,
-    refunding: 5,
-    voided: 6,
-  };
-
-  rails.sort((a, b) => {
-    const diff = order[a.status.key] - order[b.status.key];
-    if (diff !== 0) return diff;
-    return b.potUsdc - a.potUsdc;
-  });
-
-  return rails;
+  return sortBoardRailsByRecency(rails);
 }
 
 export function matchesStatusFilter(
@@ -170,7 +185,7 @@ export function mergeBoardEnrichment(
   rails: BoardRail[],
   enrichment: BoardEnrichmentPayload,
 ): EnrichedBoardRail[] {
-  return rails.map((rail) => {
+  const enriched = rails.map((rail) => {
     const candidate = enrichment.verifiedResolvers[rail.resolver];
     const verifiedResolver = candidate && candidate.isActive ? candidate : null;
     const metadata = enrichment.railMetadata[rail.pda] ?? null;
@@ -181,8 +196,10 @@ export function mergeBoardEnrichment(
       verifiedResolver,
       metadata,
       liveFrameScore: formatLiveFrameScore(metadata),
-    };
+    } satisfies EnrichedBoardRail;
   });
+
+  return sortBoardRailsByRecency(enriched, (rail) => rail.metadata);
 }
 
 export function splitRailsByTier(rails: EnrichedBoardRail[]): {

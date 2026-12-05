@@ -15,12 +15,14 @@ export interface VerifiedResolver {
 export interface RailMetadata {
   betVaultPda: string;
   network: NetworkId;
+  title: string | null;
   streamUrl: string | null;
   venue: string | null;
   scoreA: number | null;
   scoreB: number | null;
   raceTarget: number | null;
   frameNote: string | null;
+  createdAt?: string | null;
   updatedAt: string;
   updatedBy: string | null;
 }
@@ -210,6 +212,7 @@ export interface SubmitSignedRailMetadataParams {
   network: NetworkId;
   signer: string;
   signMessage: (message: Uint8Array) => Promise<Uint8Array>;
+  title?: string | null;
   streamUrl: string | null;
   venue: string | null;
   scoreA: number | null;
@@ -234,6 +237,7 @@ export async function submitSignedRailMetadata(
       pda: params.pda,
       network: params.network,
       timestamp,
+      title: params.title ?? null,
       streamUrl: params.streamUrl,
       venue: params.venue,
       scoreA: params.scoreA,
@@ -252,6 +256,7 @@ export async function submitSignedRailMetadata(
         signer: params.signer,
         signature,
         timestamp,
+        title: params.title ?? null,
         streamUrl: params.streamUrl,
         venue: params.venue,
         scoreA: params.scoreA,

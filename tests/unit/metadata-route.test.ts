@@ -11,6 +11,7 @@ function signPayload(
     pda: string;
     network: "devnet" | "mainnet";
     timestamp: number;
+    title?: string | null;
     streamUrl: string | null;
     venue: string | null;
     scoreA?: number | null;
@@ -23,6 +24,7 @@ function signPayload(
     pda: fields.pda,
     network: fields.network,
     timestamp: fields.timestamp,
+    title: fields.title ?? null,
     streamUrl: fields.streamUrl,
     venue: fields.venue,
     scoreA: fields.scoreA ?? null,
@@ -391,5 +393,79 @@ describe("POST /api/rails/[pda]/metadata", () => {
     );
     expect(creatorScoreRes.status).toBe(403);
     expect(deps.upsertMetadata).not.toHaveBeenCalled();
+  });
+
+  it("accepts a signed off-chain Rail title and rejects titles over 160 chars with 400", async () => {
+    const pda = Keypair.generate().publicKey.toBase58();
+    const resolver = Keypair.generate();
+    const timestamp = Date.now();
+    const title = "Quarter-Final · Phoenix Open 2026 🔥";
+
+    const tooLongRes = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: "1111",
+        timestamp,
+        title: "X".repeat(161),
+      }),
+      pda,
+    );
+    expect(tooLongRes.status).toBe(400);
+
+    const sig = signPayload(resolver, {
+      pda,
+      network: "devnet",
+      timestamp,
+      title,
+      streamUrl: null,
+      venue: null,
+    });
+
+    const upsertMetadata = vi.fn().mockResolvedValue({
+      ok: true,
+      degraded: false,
+      metadata: {
+        betVaultPda: pda,
+        network: "devnet",
+        title,
+        streamUrl: null,
+        venue: null,
+        scoreA: null,
+        scoreB: null,
+        raceTarget: null,
+        frameNote: null,
+        createdAt: "2026-12-05T04:00:00.000Z",
+        updatedAt: "2026-12-05T04:00:00.000Z",
+        updatedBy: resolver.publicKey.toBase58(),
+      },
+    });
+
+    const res = await handleRailMetadataUpdate(
+      makeRequest(pda, {
+        network: "devnet",
+        signer: resolver.publicKey.toBase58(),
+        signature: sig,
+        timestamp,
+        title,
+      }),
+      pda,
+      {
+        fetchVaultAuthorities: vi.fn().mockResolvedValue({
+          resolver: resolver.publicKey.toBase58(),
+          authority: resolver.publicKey.toBase58(),
+        }),
+        upsertMetadata,
+      },
+    );
+
+    expect(res.status).toBe(200);
+    expect(upsertMetadata).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title,
+      }),
+    );
+    const json = await res.json();
+    expect(json.metadata.title).toBe(title);
   });
 });

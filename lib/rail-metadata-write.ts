@@ -10,7 +10,7 @@ import {
 import type { RailMetadata } from "./enrichment";
 import { validateFrameScores } from "./fair-odds";
 import { buildRailMetadataSignMessage } from "./metadata-signing";
-import { isValidSolanaPubkey, validateStreamUrl, validateVenue } from "./rail-presets";
+import { isValidSolanaPubkey, validateRailTitle, validateStreamUrl, validateVenue } from "./rail-presets";
 import { parseStreamEmbed } from "./stream-embed";
 import { createSupabaseAdminClient } from "./supabase-server";
 
@@ -25,6 +25,7 @@ export interface VaultAuthorities {
 export interface UpsertMetadataInput {
   betVaultPda: string;
   network: NetworkId;
+  title: string | null;
   streamUrl: string | null;
   venue: string | null;
   scoreA: number | null;
@@ -97,6 +98,7 @@ async function defaultUpsertMetadata(
       {
         bet_vault_pda: input.betVaultPda,
         network: input.network,
+        title: input.title,
         stream_url: input.streamUrl,
         venue: input.venue,
         score_a: input.scoreA,
@@ -109,7 +111,7 @@ async function defaultUpsertMetadata(
       { onConflict: "bet_vault_pda,network" },
     )
     .select(
-      "bet_vault_pda, network, stream_url, venue, score_a, score_b, race_target, frame_note, updated_at, updated_by",
+      "bet_vault_pda, network, title, stream_url, venue, score_a, score_b, race_target, frame_note, created_at, updated_at, updated_by",
     )
     .single();
 
@@ -123,12 +125,14 @@ async function defaultUpsertMetadata(
     metadata: {
       betVaultPda: data.bet_vault_pda,
       network: data.network as NetworkId,
+      title: data.title ?? null,
       streamUrl: data.stream_url,
       venue: data.venue,
       scoreA: data.score_a,
       scoreB: data.score_b,
       raceTarget: data.race_target,
       frameNote: data.frame_note,
+      createdAt: data.created_at ?? data.updated_at,
       updatedAt: data.updated_at,
       updatedBy: data.updated_by,
     },
@@ -215,6 +219,12 @@ export async function handleRailMetadataUpdate(
     );
   }
 
+  const titleCheck = validateRailTitle(typeof body.title === "string" ? body.title : null);
+  if (!titleCheck.ok) {
+    return Response.json({ error: titleCheck.error }, { status: 400 });
+  }
+  const title = titleCheck.title;
+
   const streamCheck = validateStreamUrl(
     typeof body.streamUrl === "string" ? body.streamUrl : null,
   );
@@ -259,6 +269,7 @@ export async function handleRailMetadataUpdate(
     pda,
     network,
     timestamp,
+    title,
     streamUrl: streamCheck.url,
     venue,
     scoreA: scoreA.value,
@@ -297,6 +308,7 @@ export async function handleRailMetadataUpdate(
   const result = await deps.upsertMetadata({
     betVaultPda: pda,
     network,
+    title,
     streamUrl: streamCheck.url,
     venue,
     scoreA: scoreA.value,

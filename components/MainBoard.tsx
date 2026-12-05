@@ -10,12 +10,13 @@ import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Card } from "@astryxdesign/core/Card";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { Divider } from "@astryxdesign/core/Divider";
 import { Grid } from "@astryxdesign/core/Grid";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Selector } from "@astryxdesign/core/Selector";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
-import { Table } from "@astryxdesign/core/Table";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Token } from "@astryxdesign/core/Token";
@@ -175,135 +176,6 @@ export function MainBoard() {
     [],
   );
 
-  const columns = useMemo(
-    () => [
-      {
-        key: "match",
-        header: "Match",
-        renderCell: (rail: EnrichedBoardRail) => (
-          <VStack gap={1}>
-            <HStack gap={2} align="center" wrap="wrap">
-              <Text weight="semibold">{rail.match.displayTitle}</Text>
-              {rail.liveFrameScore ? (
-                <Token
-                  label={`Score ${rail.liveFrameScore}`}
-                  size="sm"
-                  color="blue"
-                />
-              ) : null}
-            </HStack>
-            <HStack gap={2} align="center" wrap="wrap">
-              <Token label={rail.match.discipline} size="sm" />
-              <Text type="supporting" color="secondary">
-                {rail.match.race}
-              </Text>
-              {rail.verifiedResolver ? (
-                <>
-                  <Token
-                    label={rail.verifiedResolver.role}
-                    size="sm"
-                    color="green"
-                  />
-                  <Text type="supporting" weight="medium">
-                    {rail.verifiedResolver.displayName}
-                  </Text>
-                  {rail.verifiedResolver.xHandle ? (
-                    <Text type="supporting" color="secondary">
-                      {rail.verifiedResolver.xHandle}
-                    </Text>
-                  ) : null}
-                </>
-              ) : (
-                <Text type="supporting" color="secondary">
-                  Unverified Resolver · {formatShortKey(rail.resolver)}
-                </Text>
-              )}
-            </HStack>
-          </VStack>
-        ),
-      },
-      {
-        key: "status",
-        header: "Status",
-        renderCell: (rail: EnrichedBoardRail) => (
-          <Token
-            label={rail.status.label}
-            size="sm"
-            color={tokenColorForTone(rail.status.tone)}
-          />
-        ),
-      },
-      {
-        key: "odds",
-        header: "Live Odds",
-        renderCell: (rail: EnrichedBoardRail) => (
-          <VStack gap={1}>
-            <HStack gap={2} justify="between" align="center">
-              <Text type="supporting" weight="medium">
-                {rail.match.playerA} {rail.odds.yesPct}%
-              </Text>
-              <Text type="supporting" color="secondary">
-                {rail.match.playerB} {rail.odds.noPct}%
-              </Text>
-            </HStack>
-            <ProgressBar
-              label={`${rail.match.displayTitle} odds`}
-              isLabelHidden
-              value={rail.odds.yesPct}
-              max={100}
-              variant={rail.odds.source === "live-pool" ? "success" : "accent"}
-            />
-            <Text type="supporting" color="secondary">
-              {rail.odds.source === "live-pool" ? "Live Odds" : "Opening Stakes"}
-            </Text>
-          </VStack>
-        ),
-      },
-      {
-        key: "pot",
-        header: "Escrowed Pot",
-        renderCell: (rail: EnrichedBoardRail) => (
-          <VStack gap={0.5}>
-            <Text weight="medium">
-              {formatUsdAmount(rail.potUsdc, networkConfig.usdcSymbol)}
-            </Text>
-            <Text type="supporting" color="secondary">
-              {rail.commitCount} {rail.commitCount === 1 ? "backer" : "backers"}
-            </Text>
-          </VStack>
-        ),
-      },
-      {
-        key: "timer",
-        header: "Window",
-        renderCell: (rail: EnrichedBoardRail) => {
-          if (
-            rail.status.key === "settled" ||
-            rail.status.key === "voided" ||
-            rail.status.key === "refunding"
-          ) {
-            return (
-              <Text type="supporting" color="secondary">
-                Closed
-              </Text>
-            );
-          }
-          const targetTs = rail.launched ? rail.marketEndTs : rail.commitEndTs;
-          const prefix = rail.launched ? "Match ends" : "Stakes close";
-          return (
-            <VStack gap={0.5}>
-              <Text weight="medium">{formatCountdown(targetTs)}</Text>
-              <Text type="supporting" color="secondary">
-                {prefix}
-              </Text>
-            </VStack>
-          );
-        },
-      },
-    ],
-    [networkConfig.usdcSymbol],
-  );
-
   const hasActiveFilters = disciplineFilter !== "all" || statusFilter !== "all";
   const triggerRefresh = () => setRefreshNonce((n) => n + 1);
 
@@ -316,7 +188,7 @@ export function MainBoard() {
         </LayoutHeader>
       }
       content={
-        <LayoutContent role="main" padding={6}>
+        <LayoutContent role="main" padding={4}>
           <VStack gap={6}>
             <HStack gap={3} align="center" justify="between" wrap="wrap">
               <VStack gap={2}>
@@ -345,7 +217,7 @@ export function MainBoard() {
               />
             ) : null}
 
-            <Grid columns={3} gap={4}>
+            <Grid columns={{ minWidth: 220, max: 3 }} gap={4}>
               <Card>
                 <VStack gap={1}>
                   <Text type="supporting" color="secondary">
@@ -476,56 +348,189 @@ export function MainBoard() {
               <VStack gap={3} align="center">
                 <Spinner size="lg" label="Loading live Rails from Solana…" />
               </VStack>
+            ) : filteredRails.length === 0 ? (
+              <Card>
+                <EmptyState
+                  title={
+                    hasActiveFilters
+                      ? "No Rails match these filters"
+                      : activeTier === "verified"
+                        ? `No Verified Rails found on ${networkConfig.clusterLabel}`
+                        : `No Community Rails found on ${networkConfig.clusterLabel}`
+                  }
+                  description={
+                    hasActiveFilters
+                      ? "Try clearing the discipline or lifecycle status filter."
+                      : activeTier === "verified" && communityRails.length > 0
+                        ? `Verified watch-party and official Rails appear here. ${communityRails.length} permissionless Community ${communityRails.length === 1 ? "Rail is" : "Rails are"} live on Solana.`
+                        : "Switch networks or refresh once a Match Rail is created on-chain."
+                  }
+                  actions={
+                    hasActiveFilters ? (
+                      <Button
+                        label="Clear Filters"
+                        variant="secondary"
+                        onClick={() => {
+                          setDisciplineFilter("all");
+                          setStatusFilter("all");
+                        }}
+                      />
+                    ) : activeTier === "verified" && communityRails.length > 0 ? (
+                      <Button
+                        label={`View Community Rails (${communityRails.length})`}
+                        variant="secondary"
+                        onClick={() => setActiveTier("community")}
+                      />
+                    ) : (
+                      <Button
+                        label="Refresh Board"
+                        variant="secondary"
+                        onClick={triggerRefresh}
+                      />
+                    )
+                  }
+                />
+              </Card>
             ) : (
-              <Table
-                data={filteredRails}
-                columns={columns}
-                idKey="pda"
-                hasHover
-                density="balanced"
-                emptyState={
-                  <EmptyState
-                    title={
-                      hasActiveFilters
-                        ? "No Rails match these filters"
-                        : activeTier === "verified"
-                          ? `No Verified Rails found on ${networkConfig.clusterLabel}`
-                          : `No Community Rails found on ${networkConfig.clusterLabel}`
-                    }
-                    description={
-                      hasActiveFilters
-                        ? "Try clearing the discipline or lifecycle status filter."
-                        : activeTier === "verified" && communityRails.length > 0
-                          ? `Verified watch-party and official Rails appear here. ${communityRails.length} permissionless Community ${communityRails.length === 1 ? "Rail is" : "Rails are"} live on Solana.`
-                          : "Switch networks or refresh once a Match Rail is created on-chain."
-                    }
-                    actions={
-                      hasActiveFilters ? (
-                        <Button
-                          label="Clear Filters"
-                          variant="secondary"
-                          onClick={() => {
-                            setDisciplineFilter("all");
-                            setStatusFilter("all");
-                          }}
-                        />
-                      ) : activeTier === "verified" && communityRails.length > 0 ? (
-                        <Button
-                          label={`View Community Rails (${communityRails.length})`}
-                          variant="secondary"
-                          onClick={() => setActiveTier("community")}
-                        />
-                      ) : (
-                        <Button
-                          label="Refresh Board"
-                          variant="secondary"
-                          onClick={triggerRefresh}
-                        />
-                      )
-                    }
-                  />
-                }
-              />
+              <VStack gap={3}>
+                {filteredRails.map((rail: EnrichedBoardRail) => {
+                  const isClosed =
+                    rail.status.key === "settled" ||
+                    rail.status.key === "voided" ||
+                    rail.status.key === "refunding";
+                  const targetTs = rail.launched ? rail.marketEndTs : rail.commitEndTs;
+                  const windowPrefix = rail.launched ? "Match ends" : "Stakes close";
+                  const cardTitle = rail.metadata?.title
+                    ? `${rail.metadata.title} — ${rail.match.displayTitle}`
+                    : rail.match.displayTitle;
+
+                  return (
+                    <ClickableCard
+                      key={rail.pda}
+                      href={`/rail/${rail.pda}`}
+                      label={`Open Rail: ${cardTitle}`}
+                      elevation="low"
+                      padding={4}
+                    >
+                      <VStack gap={3}>
+                        {/* Top row: Tournament kicker + Discipline/Race + Status */}
+                        <HStack justify="between" align="center" gap={2} wrap="wrap">
+                          <HStack gap={2} align="center" wrap="wrap">
+                            <Token label={rail.match.discipline} size="sm" />
+                            <Text type="supporting" color="secondary">
+                              {rail.match.race}
+                            </Text>
+                            {rail.metadata?.title ? (
+                              <Text type="label" weight="semibold" color="accent">
+                                {rail.metadata.title}
+                              </Text>
+                            ) : null}
+                          </HStack>
+                          <Token
+                            label={rail.status.label}
+                            size="sm"
+                            color={tokenColorForTone(rail.status.tone)}
+                          />
+                        </HStack>
+
+                        {/* Middle row: Match & Resolver (left) + Live Odds Bar (right) */}
+                        <Grid columns={{ minWidth: 260, max: 2 }} gap={4} align="center">
+                          <VStack gap={1.5}>
+                            <HStack gap={2} align="center" wrap="wrap">
+                              <Heading level={3}>{rail.match.displayTitle}</Heading>
+                              {rail.liveFrameScore ? (
+                                <Token
+                                  label={`Score ${rail.liveFrameScore}`}
+                                  size="sm"
+                                  color="blue"
+                                />
+                              ) : null}
+                            </HStack>
+                            <HStack gap={2} align="center" wrap="wrap">
+                              {rail.verifiedResolver ? (
+                                <>
+                                  <Token
+                                    label={rail.verifiedResolver.role}
+                                    size="sm"
+                                    color="green"
+                                  />
+                                  <Text type="supporting" weight="medium">
+                                    {rail.verifiedResolver.displayName}
+                                  </Text>
+                                  {rail.verifiedResolver.xHandle ? (
+                                    <Text type="supporting" color="secondary">
+                                      {rail.verifiedResolver.xHandle}
+                                    </Text>
+                                  ) : null}
+                                </>
+                              ) : (
+                                <Text type="supporting" color="secondary">
+                                  Unverified Resolver · {formatShortKey(rail.resolver)}
+                                </Text>
+                              )}
+                              {rail.metadata?.venue ? (
+                                <Text type="supporting" color="secondary">
+                                  · {rail.metadata.venue}
+                                </Text>
+                              ) : null}
+                            </HStack>
+                          </VStack>
+
+                          <VStack gap={1}>
+                            <HStack gap={2} justify="between" align="center" wrap="wrap">
+                              <Text type="supporting" weight="medium">
+                                {rail.match.playerA} {rail.odds.yesPct}%
+                              </Text>
+                              <Text type="supporting" color="secondary">
+                                {rail.match.playerB} {rail.odds.noPct}%
+                              </Text>
+                            </HStack>
+                            <ProgressBar
+                              label={`${rail.match.displayTitle} odds`}
+                              isLabelHidden
+                              value={rail.odds.yesPct}
+                              max={100}
+                              variant={rail.odds.source === "live-pool" ? "success" : "accent"}
+                            />
+                            <Text type="supporting" color="secondary">
+                              {rail.odds.source === "live-pool" ? "Live Odds" : "Opening Stakes"}
+                            </Text>
+                          </VStack>
+                        </Grid>
+
+                        <Divider />
+
+                        {/* Footer row: Escrowed Pot + Backers (left) & Window countdown (right) */}
+                        <HStack justify="between" align="center" gap={3} wrap="wrap">
+                          <HStack gap={2} align="center" wrap="wrap">
+                            <Text weight="semibold">
+                              {formatUsdAmount(rail.potUsdc, networkConfig.usdcSymbol)}
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              · {rail.commitCount}{" "}
+                              {rail.commitCount === 1 ? "backer" : "backers"}
+                            </Text>
+                          </HStack>
+                          {isClosed ? (
+                            <Text type="supporting" color="secondary">
+                              Closed
+                            </Text>
+                          ) : (
+                            <HStack gap={1.5} align="center">
+                              <Text type="supporting" color="secondary">
+                                {windowPrefix}
+                              </Text>
+                              <Text type="supporting" weight="semibold">
+                                {formatCountdown(targetTs)}
+                              </Text>
+                            </HStack>
+                          )}
+                        </HStack>
+                      </VStack>
+                    </ClickableCard>
+                  );
+                })}
+              </VStack>
             )}
           </VStack>
         </LayoutContent>

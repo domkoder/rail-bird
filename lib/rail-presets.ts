@@ -133,8 +133,10 @@ export function resolveRailCreationParams(
     60,
     Math.round(pickFiniteNumber(overrides.commitMins, preset.commitMins) * 60),
   );
+  // Solana pm-AMM launchBetVault requires >= 300s remaining at launch time (after commitEndTs),
+  // so enforce at least 600s (10 min) match duration to guarantee a 5-min launch buffer.
   const marketDurationSecs = Math.max(
-    300,
+    600,
     Math.round(pickFiniteNumber(overrides.matchMins, preset.matchMins) * 60),
   );
 
@@ -153,6 +155,21 @@ export function resolveRailCreationParams(
     voidGraceSecs,
     resolver: rawResolver,
   };
+}
+
+export const MAX_RAIL_TITLE_LEN = 160;
+
+export function validateRailTitle(
+  raw: string | null | undefined,
+): { ok: true; title: string | null } | { ok: false; error: string } {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) {
+    return { ok: true, title: null };
+  }
+  if (trimmed.length > MAX_RAIL_TITLE_LEN) {
+    return { ok: false, error: `Rail title must be ${MAX_RAIL_TITLE_LEN} characters or fewer.` };
+  }
+  return { ok: true, title: trimmed };
 }
 
 export const MAX_VENUE_LEN = 120;

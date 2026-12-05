@@ -33,6 +33,7 @@ describe("formatLiveFrameScore", () => {
       formatLiveFrameScore({
         betVaultPda: "pda",
         network: "devnet",
+        title: null,
         streamUrl: null,
         venue: null,
         scoreA: 7,
@@ -50,6 +51,7 @@ describe("formatLiveFrameScore", () => {
       formatLiveFrameScore({
         betVaultPda: "pda",
         network: "devnet",
+        title: null,
         streamUrl: null,
         venue: null,
         scoreA: 2,
@@ -68,6 +70,7 @@ describe("formatLiveFrameScore", () => {
       formatLiveFrameScore({
         betVaultPda: "pda",
         network: "devnet",
+        title: null,
         streamUrl: "https://youtube.com/watch?v=abc",
         venue: "York",
         scoreA: null,
@@ -108,6 +111,7 @@ describe("mergeBoardEnrichment & splitRailsByTier", () => {
     enrichment.railMetadata[verifiedRail.pda] = {
       betVaultPda: verifiedRail.pda,
       network: "devnet",
+      title: "Semi-Final · UK Championship",
       streamUrl: null,
       venue: "York Barbican",
       scoreA: 8,
@@ -140,5 +144,95 @@ describe("mergeBoardEnrichment & splitRailsByTier", () => {
     expect(verified).toHaveLength(0);
     expect(community).toHaveLength(1);
     expect(community[0].liveFrameScore).toBeNull();
+  });
+
+  it("sorts active Rails newest-first at the top, followed by settled/voided/refunding newest-first below", () => {
+    const olderLive = makeBoardRail({
+      pda: "OlderLive1111111111111111111111111111111111",
+      status: { key: "live-trading", label: "Live Trading", tone: "positive" },
+      potUsdc: 500,
+      commitEndTs: 1_700_000_000,
+    });
+    const newerOpening = makeBoardRail({
+      pda: "NewerOpening1111111111111111111111111111111",
+      status: { key: "opening-stakes", label: "Opening Stakes", tone: "warning" },
+      potUsdc: 10,
+      commitEndTs: 1_700_005_000,
+    });
+    const newestSettled = makeBoardRail({
+      pda: "NewestSettled111111111111111111111111111111",
+      status: { key: "settled", label: "Settled", tone: "neutral" },
+      potUsdc: 1000,
+      commitEndTs: 1_700_010_000,
+    });
+    const olderVoided = makeBoardRail({
+      pda: "OlderVoided11111111111111111111111111111111",
+      status: { key: "voided", label: "Voided", tone: "negative" },
+      potUsdc: 50,
+      commitEndTs: 1_699_000_000,
+    });
+    const legacyActiveNoMeta = makeBoardRail({
+      pda: "LegacyActive1111111111111111111111111111111",
+      status: { key: "opening-stakes", label: "Opening Stakes", tone: "warning" },
+      potUsdc: 20,
+      commitEndTs: 1_700_002_000,
+    });
+
+    const enrichment = createEmptyBoardEnrichment("devnet", false);
+    enrichment.railMetadata[olderLive.pda] = {
+      betVaultPda: olderLive.pda,
+      network: "devnet",
+      title: null,
+      streamUrl: null,
+      venue: null,
+      scoreA: null,
+      scoreB: null,
+      raceTarget: null,
+      frameNote: null,
+      createdAt: new Date(1_700_000_000 * 1000).toISOString(),
+      updatedAt: new Date(1_700_000_000 * 1000).toISOString(),
+      updatedBy: null,
+    };
+    enrichment.railMetadata[newerOpening.pda] = {
+      betVaultPda: newerOpening.pda,
+      network: "devnet",
+      title: "Quarter-Final · Phoenix Open",
+      streamUrl: null,
+      venue: null,
+      scoreA: null,
+      scoreB: null,
+      raceTarget: null,
+      frameNote: null,
+      createdAt: new Date(1_700_005_000 * 1000).toISOString(),
+      updatedAt: new Date(1_700_005_000 * 1000).toISOString(),
+      updatedBy: null,
+    };
+    enrichment.railMetadata[newestSettled.pda] = {
+      betVaultPda: newestSettled.pda,
+      network: "devnet",
+      title: null,
+      streamUrl: null,
+      venue: null,
+      scoreA: null,
+      scoreB: null,
+      raceTarget: null,
+      frameNote: null,
+      createdAt: new Date(1_700_010_000 * 1000).toISOString(),
+      updatedAt: new Date(1_700_010_000 * 1000).toISOString(),
+      updatedBy: null,
+    };
+
+    const merged = mergeBoardEnrichment(
+      [olderVoided, olderLive, newestSettled, legacyActiveNoMeta, newerOpening],
+      enrichment,
+    );
+
+    expect(merged.map((r) => r.pda)).toEqual([
+      newerOpening.pda,
+      legacyActiveNoMeta.pda,
+      olderLive.pda,
+      newestSettled.pda,
+      olderVoided.pda,
+    ]);
   });
 });
