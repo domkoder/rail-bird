@@ -236,11 +236,10 @@ describe("aggregateAnalytics", () => {
       },
     ]);
 
-    // Active Rails ranked before settled Rails, then by combined escrowed + trade volume
+    // Top active Rails exclude settled/completed Rails and rank by escrowed + trade volume
     expect(result.topActiveRails.map((r) => r.pda)).toEqual([
       "RailSnookerLive",
       "RailNineBallOpen",
-      "RailSnookerSettled",
     ]);
     expect(result.topActiveRails[0]).toMatchObject({
       pda: "RailSnookerLive",

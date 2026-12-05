@@ -353,6 +353,7 @@ export async function readAnalyticsEnrichment(
       .from("odds_snapshots")
       .select(ODDS_SNAPSHOT_COLUMNS)
       .eq("network", network)
+      .eq("event_type", "trade")
       .order("captured_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(MAX_ANALYTICS_SNAPSHOTS)

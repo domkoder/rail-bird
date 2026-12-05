@@ -96,6 +96,10 @@ function roundUsdc(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+function sanitizeTradeAmount(value: number | null): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
 export function aggregateAnalytics(
   network: NetworkId,
   rails: BoardRail[],
@@ -110,15 +114,14 @@ export function aggregateAnalytics(
   // Gather per-Rail trade counts & volumes, and flat list of trade snapshots
   const tradesByPda = new Map<string, { count: number; volumeUsdc: number }>();
   const allTradeSnapshots: OddsSnapshot[] = [];
+  let totalTradeVolumeUsdc = 0;
 
   for (const snapshots of Object.values(enrichment.oddsSnapshots)) {
     for (const snap of snapshots) {
       if (snap.eventType !== "trade") continue;
       allTradeSnapshots.push(snap);
-      const amount =
-        typeof snap.tradeAmountUsdc === "number" && Number.isFinite(snap.tradeAmountUsdc)
-          ? Math.max(0, snap.tradeAmountUsdc)
-          : 0;
+      const amount = sanitizeTradeAmount(snap.tradeAmountUsdc);
+      totalTradeVolumeUsdc += amount;
       const entry = tradesByPda.get(snap.betVaultPda) ?? { count: 0, volumeUsdc: 0 };
       entry.count += 1;
       entry.volumeUsdc += amount;
@@ -212,39 +215,32 @@ export function aggregateAnalytics(
       }
     }
 
-    const metadata = enrichment.railMetadata[rail.pda] ?? null;
-    topRailCandidates.push({
-      pda: rail.pda,
-      title: metadata?.title ?? null,
-      matchTitle: rail.match.displayTitle,
-      discipline: rail.match.discipline,
-      race: rail.match.race,
-      statusKey: rail.status.key,
-      statusLabel: rail.status.label,
-      statusTone: rail.status.tone,
-      tier: verifiedResolver ? "verified" : "community",
-      resolverPubkey: rail.resolver,
-      resolverName: verifiedResolver?.displayName ?? null,
-      escrowedUsdc: roundUsdc(rail.potUsdc),
-      commitCount: rail.commitCount,
-      recordedLiveTrades: railTrades.count,
-      recordedTradeVolumeUsdc: roundUsdc(railTrades.volumeUsdc),
-      yesPct: rail.odds.yesPct,
-      noPct: rail.odds.noPct,
-    });
+    if (!completed) {
+      const metadata = enrichment.railMetadata[rail.pda] ?? null;
+      topRailCandidates.push({
+        pda: rail.pda,
+        title: metadata?.title ?? null,
+        matchTitle: rail.match.displayTitle,
+        discipline: rail.match.discipline,
+        race: rail.match.race,
+        statusKey: rail.status.key,
+        statusLabel: rail.status.label,
+        statusTone: rail.status.tone,
+        tier: verifiedResolver ? "verified" : "community",
+        resolverPubkey: rail.resolver,
+        resolverName: verifiedResolver?.displayName ?? null,
+        escrowedUsdc: roundUsdc(rail.potUsdc),
+        commitCount: rail.commitCount,
+        recordedLiveTrades: railTrades.count,
+        recordedTradeVolumeUsdc: roundUsdc(railTrades.volumeUsdc),
+        yesPct: rail.odds.yesPct,
+        noPct: rail.odds.noPct,
+      });
+    }
   }
 
   const recordedLiveTrades = allTradeSnapshots.length;
-  const recordedTradeVolumeUsdc = roundUsdc(
-    allTradeSnapshots.reduce(
-      (sum, snap) =>
-        sum +
-        (typeof snap.tradeAmountUsdc === "number" && Number.isFinite(snap.tradeAmountUsdc)
-          ? Math.max(0, snap.tradeAmountUsdc)
-          : 0),
-      0,
-    ),
-  );
+  const recordedTradeVolumeUsdc = roundUsdc(totalTradeVolumeUsdc);
 
   const byDiscipline = Array.from(disciplineMap.values())
     .map((row) => ({
@@ -263,9 +259,6 @@ export function aggregateAnalytics(
 
   const topActiveRails = topRailCandidates
     .sort((a, b) => {
-      const aCompleted = isCompletedRailStatus(a.statusKey) ? 1 : 0;
-      const bCompleted = isCompletedRailStatus(b.statusKey) ? 1 : 0;
-      if (aCompleted !== bCompleted) return aCompleted - bCompleted;
       const aActivity = a.escrowedUsdc + a.recordedTradeVolumeUsdc;
       const bActivity = b.escrowedUsdc + b.recordedTradeVolumeUsdc;
       if (bActivity !== aActivity) return bActivity - aActivity;
@@ -294,11 +287,7 @@ export function aggregateAnalytics(
         discipline: rail?.match.discipline ?? null,
         capturedAt: snap.capturedAt,
         tradeSide: snap.tradeSide,
-        tradeAmountUsdc: roundUsdc(
-          typeof snap.tradeAmountUsdc === "number" && Number.isFinite(snap.tradeAmountUsdc)
-            ? Math.max(0, snap.tradeAmountUsdc)
-            : 0,
-        ),
+        tradeAmountUsdc: roundUsdc(sanitizeTradeAmount(snap.tradeAmountUsdc)),
         probA: snap.probA,
         potUsdc: roundUsdc(snap.potUsdc),
         txSignature: snap.txSignature,

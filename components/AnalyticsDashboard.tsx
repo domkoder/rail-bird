@@ -30,22 +30,7 @@ import {
 import type { OddsSnapshotTradeSide } from "@/lib/enrichment";
 import { formatShortKey } from "@/lib/match-format";
 import { isNetworkId, type NetworkId } from "@/lib/network-constants";
-
-function tokenColorForTone(
-  tone: "positive" | "warning" | "negative" | "neutral",
-): "green" | "orange" | "red" | "gray" {
-  if (tone === "positive") return "green";
-  if (tone === "warning") return "orange";
-  if (tone === "negative") return "red";
-  return "gray";
-}
-
-function formatUsd(amount: number, symbol: string): string {
-  return `$${amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ${symbol}`;
-}
+import { formatUsdAmount, tokenColorForTone } from "@/lib/ui-format";
 
 function formatTradeSide(side: OddsSnapshotTradeSide | null): {
   label: string;
@@ -141,7 +126,7 @@ export function AnalyticsDashboard() {
         header: "Escrowed Collateral",
         align: "end",
         renderCell: (row) => (
-          <Text weight="medium">{formatUsd(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
+          <Text weight="medium">{formatUsdAmount(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
         ),
       },
       { key: "recordedLiveTrades", header: "Recorded Live Trades", align: "end" },
@@ -151,7 +136,7 @@ export function AnalyticsDashboard() {
         align: "end",
         renderCell: (row) => (
           <Text color="secondary">
-            {formatUsd(row.recordedTradeVolumeUsdc, networkConfig.usdcSymbol)}
+            {formatUsdAmount(row.recordedTradeVolumeUsdc, networkConfig.usdcSymbol)}
           </Text>
         ),
       },
@@ -207,7 +192,7 @@ export function AnalyticsDashboard() {
         header: "Escrowed",
         align: "end",
         renderCell: (row) => (
-          <Text weight="medium">{formatUsd(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
+          <Text weight="medium">{formatUsdAmount(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
         ),
       },
       { key: "commitCount", header: "Backers", align: "end" },
@@ -257,7 +242,7 @@ export function AnalyticsDashboard() {
         align: "end",
         renderCell: (row) => (
           <Text weight="medium">
-            {formatUsd(row.tradeAmountUsdc, networkConfig.usdcSymbol)}
+            {formatUsdAmount(row.tradeAmountUsdc, networkConfig.usdcSymbol)}
           </Text>
         ),
       },
@@ -317,7 +302,7 @@ export function AnalyticsDashboard() {
         header: "Escrowed Collateral",
         align: "end",
         renderCell: (row) => (
-          <Text weight="medium">{formatUsd(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
+          <Text weight="medium">{formatUsdAmount(row.escrowedUsdc, networkConfig.usdcSymbol)}</Text>
         ),
       },
       { key: "recordedLiveTrades", header: "Live Trades", align: "end" },
@@ -395,8 +380,16 @@ export function AnalyticsDashboard() {
             {analytics?.enrichmentDegraded ? (
               <Banner
                 status="info"
-                title="Showing Solana-only totals"
-                description="On-chain Rail counts and escrowed collateral are live from Solana. Off-chain enrichment (recorded Live Trades and Verified Resolver badges) is currently unavailable."
+                title={
+                  analytics.kpis.recordedLiveTrades > 0 || analytics.verifiedResolvers.length > 0
+                    ? "Some off-chain enrichment is unavailable"
+                    : "Showing Solana-only totals"
+                }
+                description={
+                  analytics.kpis.recordedLiveTrades > 0 || analytics.verifiedResolvers.length > 0
+                    ? "On-chain Rail counts and escrowed collateral are live from Solana, and available enrichment tables are shown below."
+                    : "On-chain Rail counts and escrowed collateral are live from Solana. Off-chain enrichment (recorded Live Trades and Verified Resolver badges) is currently unavailable."
+                }
               />
             ) : null}
 
@@ -440,7 +433,7 @@ export function AnalyticsDashboard() {
                         Total Collateral Escrowed
                       </Text>
                       <Heading level={2}>
-                        {formatUsd(analytics.kpis.totalEscrowedUsdc, networkConfig.usdcSymbol)}
+                        {formatUsdAmount(analytics.kpis.totalEscrowedUsdc, networkConfig.usdcSymbol)}
                       </Heading>
                       <Text type="supporting" color="secondary">
                         {analytics.kpis.totalOpeningBackers} Opening{" "}
@@ -457,9 +450,9 @@ export function AnalyticsDashboard() {
                       </Text>
                       <Heading level={2}>{analytics.kpis.recordedLiveTrades}</Heading>
                       <Text type="supporting" color="secondary">
-                        {analytics.enrichmentDegraded
+                        {analytics.enrichmentDegraded && analytics.kpis.recordedLiveTrades === 0
                           ? "Enrichment unavailable"
-                          : `${formatUsd(analytics.kpis.recordedTradeVolumeUsdc, networkConfig.usdcSymbol)} recorded volume`}
+                          : `${formatUsdAmount(analytics.kpis.recordedTradeVolumeUsdc, networkConfig.usdcSymbol)} recorded volume`}
                       </Text>
                     </VStack>
                   </Card>

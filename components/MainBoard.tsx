@@ -26,6 +26,7 @@ import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
 import { aggregateAnalytics } from "@/lib/analytics";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
+import { formatUsdAmount, tokenColorForTone } from "@/lib/ui-format";
 import { DISCIPLINES, formatCountdown, formatShortKey } from "@/lib/match-format";
 import {
   createEmptyBoardEnrichment,
@@ -47,22 +48,6 @@ import {
   type RailTier,
   type StatusFilterGroup,
 } from "@/lib/rails-board";
-
-function tokenColorForTone(
-  tone: "positive" | "warning" | "negative" | "neutral",
-): "green" | "orange" | "red" | "gray" {
-  if (tone === "positive") return "green";
-  if (tone === "warning") return "orange";
-  if (tone === "negative") return "red";
-  return "gray";
-}
-
-function formatUsdAmount(amount: number, symbol: string): string {
-  return `$${amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ${symbol}`;
-}
 
 interface BoardFetchState {
   network: NetworkId | null;
