@@ -20,7 +20,10 @@ import {
   type LiveTradeMode,
   type LiveTradeQuote,
 } from "@/lib/live-trading";
-import { LIVE_MODE_MAX_STAKE_USDC } from "@/lib/rail-lifecycle";
+import {
+  LIVE_MODE_MAX_STAKE_USDC,
+  getLiveModeQuickAmounts,
+} from "@/lib/rail-lifecycle";
 
 export interface LiveTradePanelProps {
   market: MarketAccount;
@@ -105,7 +108,7 @@ export function LiveTradePanel({
   const targetFlipPlayerName = side === "yes" ? playerB : playerA;
   const availableSharesForSide = side === "yes" ? userYesShares : userNoShares;
   const quickShareBalance = mode === "redeem" ? redeemablePairs : availableSharesForSide;
-  const buyQuickAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
+  const buyQuickAmounts = isPracticeMode ? [5, 10, 25] : getLiveModeQuickAmounts();
 
   function handleModeChange(next: string) {
     if (next !== "buy" && next !== "sell" && next !== "flip" && next !== "redeem") return;

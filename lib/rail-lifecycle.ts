@@ -15,6 +15,11 @@ export function resolveLiveModeMaxStakeUsdc(raw?: string): number {
 export const LIVE_MODE_MAX_STAKE_USDC = resolveLiveModeMaxStakeUsdc(
   process.env.NEXT_PUBLIC_LIVE_MODE_MAX_STAKE_USDC,
 );
+
+export function getLiveModeQuickAmounts(maxCap = LIVE_MODE_MAX_STAKE_USDC): number[] {
+  const candidates = [2, 5, maxCap].filter((amt) => amt > 0 && amt <= maxCap);
+  return Array.from(new Set(candidates)).sort((a, b) => a - b);
+}
 /** On-chain pm-AMM requires at least 5 minutes remaining when launchBetVault creates the live market. */
 export const MIN_LAUNCH_REMAINING_SECS = 300;
 

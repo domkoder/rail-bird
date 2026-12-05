@@ -131,7 +131,7 @@ export function CreateRailForm() {
       setErrorMessage(
         isPracticeMode
           ? "Practice Mode burner wallet is still initializing. Wait a moment and retry."
-          : "Connect a Solana wallet in Live Mode to create a Rail on Mainnet.",
+          : "Connect a Solana wallet in Live Mode to create a Rail.",
       );
       return;
     }

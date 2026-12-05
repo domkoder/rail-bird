@@ -164,7 +164,7 @@ export function WalletPickerDialog({
       <VStack gap={4}>
         <DialogHeader
           title={connectedAddress ? "Live Mode Wallet" : "Connect a Solana Wallet"}
-          subtitle="Powered by Solana Wallet Standard. Real USDC on Solana Mainnet."
+          subtitle="Powered by Solana Wallet Standard for Live Mode USDC."
           onOpenChange={onOpenChange}
         />
 
@@ -194,12 +194,12 @@ export function WalletPickerDialog({
 
             <VStack gap={1}>
               <Text type="supporting" color="secondary">
-                Mainnet Public Address
+                Live Mode Public Address
               </Text>
               <Text weight="medium">{connectedAddress}</Text>
               <Text type="supporting" color="secondary">
                 {isLoadingBalances
-                  ? "Loading Mainnet balances…"
+                  ? "Loading Live Mode balances…"
                   : `Balance: ${formatSol(balances.sol)} SOL · ${formatUsdc(balances.usdc)} ${networkConfig.usdcSymbol}`}
               </Text>
             </VStack>

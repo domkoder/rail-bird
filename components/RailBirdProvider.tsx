@@ -294,7 +294,7 @@ function RailBirdProviderInner({
       !walletAdapter.signTransaction
     ) {
       throw new Error(
-        "Connect a Solana wallet in Live Mode before signing Mainnet transactions.",
+        "Connect a Solana wallet in Live Mode before signing transactions.",
       );
     }
 

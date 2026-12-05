@@ -4,6 +4,7 @@ import { Keypair, Transaction } from "@solana/web3.js";
 import type { MarketAccount } from "@pm-amm/sdk";
 import {
   DEFAULT_LIVE_MODE_MAX_STAKE_USDC,
+  getLiveModeQuickAmounts,
   resolveLiveModeMaxStakeUsdc,
   validateOpeningStakeAmount,
 } from "@/lib/rail-lifecycle";
@@ -41,6 +42,11 @@ describe("resolveLiveModeMaxStakeUsdc", () => {
     expect(resolveLiveModeMaxStakeUsdc("Infinity")).toBe(10);
     expect(resolveLiveModeMaxStakeUsdc("25")).toBe(25);
     expect(resolveLiveModeMaxStakeUsdc("5.5")).toBe(5.5);
+
+    expect(getLiveModeQuickAmounts(10)).toEqual([2, 5, 10]);
+    expect(getLiveModeQuickAmounts(5)).toEqual([2, 5]);
+    expect(getLiveModeQuickAmounts(2)).toEqual([2]);
+    expect(getLiveModeQuickAmounts(3)).toEqual([2, 3]);
   });
 });
 

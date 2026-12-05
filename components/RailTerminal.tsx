@@ -58,6 +58,7 @@ import {
 import {
   LIVE_MODE_MAX_STAKE_USDC,
   deriveRailActions,
+  getLiveModeQuickAmounts,
   validateOpeningStakeAmount,
 } from "@/lib/rail-lifecycle";
 
@@ -424,7 +425,7 @@ export function RailTerminal({ pda }: { pda: string }) {
     );
   }
 
-  const quickStakeAmounts = isPracticeMode ? [5, 10, 25] : [2, 5, LIVE_MODE_MAX_STAKE_USDC];
+  const quickStakeAmounts = isPracticeMode ? [5, 10, 25] : getLiveModeQuickAmounts();
   const openingStakeCapExceeded = useMemo(() => {
     if (isPracticeMode) return false;
     const parsed = Number(stakeAmountInput.trim());
