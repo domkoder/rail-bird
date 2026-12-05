@@ -22,19 +22,21 @@ import {
   OVERLAY_POLL_INTERVAL_MS,
   deriveOverlayViewModel,
 } from "@/lib/obs-overlay";
+import type { RailLifecycleStatus } from "@/lib/match-format";
 import { fetchRailDetail, type LoadedRailDetail } from "@/lib/rail-detail";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 
 const emptySubscribe = () => () => {};
 
-function tokenColorForTone(
-  tone: "positive" | "warning" | "negative" | "neutral",
-): "green" | "orange" | "red" | "gray" {
-  if (tone === "positive") return "green";
-  if (tone === "warning") return "orange";
-  if (tone === "negative") return "red";
-  return "gray";
-}
+const TONE_TO_TOKEN_COLOR: Record<
+  RailLifecycleStatus["tone"],
+  "green" | "orange" | "red" | "gray"
+> = {
+  positive: "green",
+  warning: "orange",
+  negative: "red",
+  neutral: "gray",
+};
 
 interface OverlayFetchState {
   detail: LoadedRailDetail | null;
@@ -201,7 +203,7 @@ export function ObsOverlay({
                 <Token
                   label={vm.status.label}
                   size="sm"
-                  color={tokenColorForTone(vm.status.tone)}
+                  color={TONE_TO_TOKEN_COLOR[vm.status.tone]}
                 />
                 {vm.verifiedResolver ? (
                   <Token

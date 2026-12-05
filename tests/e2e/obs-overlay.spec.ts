@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { BN } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
@@ -122,6 +122,57 @@ async function encodeMarket(
   return Buffer.from(raw).toString("base64");
 }
 
+async function mockDevnetRpc(
+  page: Page,
+  resolveAccountB64: (addr: string) => string | null,
+  onWalletRpcCall?: () => void,
+) {
+  await page.route("**/api/rpc/devnet", async (route) => {
+    const req = route.request().postDataJSON() as {
+      id: number;
+      method: string;
+      params?: unknown[];
+    };
+    const { id, method, params = [] } = req;
+
+    if (method === "getBalance" || method === "getTokenAccountBalance") {
+      onWalletRpcCall?.();
+    }
+
+    if (method === "getAccountInfo") {
+      const addr = String(params[0] ?? "");
+      const dataB64 = resolveAccountB64(addr);
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            context: { slot: 1 },
+            value: dataB64
+              ? {
+                  data: [dataB64, "base64"],
+                  executable: false,
+                  lamports: 2_000_000,
+                  owner: PROGRAM_ID_STR,
+                  rentEpoch: 0,
+                }
+              : null,
+          },
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ jsonrpc: "2.0", id, result: null }),
+    });
+  });
+}
+
 test("OBS Stream Overlay renders transparent chromeless layout without wallet providers and auto-refreshes live odds & score", async ({
   page,
 }) => {
@@ -222,56 +273,19 @@ test("OBS Stream Overlay renders transparent chromeless layout without wallet pr
     });
   });
 
-  await page.route("**/api/rpc/devnet", async (route) => {
-    const req = route.request().postDataJSON() as {
-      id: number;
-      method: string;
-      params?: unknown[];
-    };
-    const { id, method, params = [] } = req;
-
-    if (method === "getBalance" || method === "getTokenAccountBalance") {
-      walletRpcCalls += 1;
-    }
-
-    if (method === "getAccountInfo") {
-      const addr = String(params[0] ?? "");
-      let dataB64: string | null = null;
-      if (addr === vaultPda.toBase58()) {
-        dataB64 = vaultB64;
-      } else if (addr === marketPda.toBase58()) {
-        dataB64 = serveUpdatedSnapshot ? updatedMarketB64 : initialMarketB64;
+  await mockDevnetRpc(
+    page,
+    (addr) => {
+      if (addr === vaultPda.toBase58()) return vaultB64;
+      if (addr === marketPda.toBase58()) {
+        return serveUpdatedSnapshot ? updatedMarketB64 : initialMarketB64;
       }
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            context: { slot: 1 },
-            value: dataB64
-              ? {
-                  data: [dataB64, "base64"],
-                  executable: false,
-                  lamports: 2_000_000,
-                  owner: PROGRAM_ID_STR,
-                  rentEpoch: 0,
-                }
-              : null,
-          },
-        }),
-      });
-      return;
-    }
-
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ jsonrpc: "2.0", id, result: null }),
-    });
-  });
+      return null;
+    },
+    () => {
+      walletRpcCalls += 1;
+    },
+  );
 
   await page.goto(`/overlay/${vaultPda.toBase58()}?pollMs=1000`);
 
@@ -350,46 +364,9 @@ test("OBS Stream Overlay degrades cleanly to Solana-only state when Supabase enr
     });
   });
 
-  await page.route("**/api/rpc/devnet", async (route) => {
-    const req = route.request().postDataJSON() as {
-      id: number;
-      method: string;
-      params?: unknown[];
-    };
-    const { id, method, params = [] } = req;
-
-    if (method === "getAccountInfo") {
-      const addr = String(params[0] ?? "");
-      const isVault = addr === vaultPda.toBase58();
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            context: { slot: 1 },
-            value: isVault
-              ? {
-                  data: [vaultB64, "base64"],
-                  executable: false,
-                  lamports: 2_000_000,
-                  owner: PROGRAM_ID_STR,
-                  rentEpoch: 0,
-                }
-              : null,
-          },
-        }),
-      });
-      return;
-    }
-
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ jsonrpc: "2.0", id, result: null }),
-    });
-  });
+  await mockDevnetRpc(page, (addr) =>
+    addr === vaultPda.toBase58() ? vaultB64 : null,
+  );
 
   await page.goto(`/overlay/${vaultPda.toBase58()}`);
 
