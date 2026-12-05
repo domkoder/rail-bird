@@ -2,6 +2,8 @@ export type SolscanCluster = "devnet" | "mainnet-beta";
 
 export const MIN_OPENING_STAKE_USDC = 1;
 export const LIVE_MODE_MAX_STAKE_USDC = 10;
+/** On-chain pm-AMM requires at least 5 minutes remaining when launchBetVault creates the live market. */
+export const MIN_LAUNCH_REMAINING_SECS = 300;
 
 export type RailPhaseKey =
   | "opening-stakes"
@@ -153,6 +155,9 @@ export function deriveRailActions(input: RailLifecycleStateInput): RailActionEli
     launchDisabledReason = "Opening Stakes window has not closed yet.";
   } else if (input.now >= input.marketEndTs) {
     launchDisabledReason = "Match window has already expired.";
+  } else if (input.marketEndTs - input.now < MIN_LAUNCH_REMAINING_SECS) {
+    launchDisabledReason =
+      "Less than 5 minutes remain in the Match window — Solana requires at least 5 minutes to launch Live Trading. Wait for expiry to refund Opening Stakes.";
   } else if (!minPotMet) {
     launchDisabledReason = "Minimum pot was not met.";
   } else if (!hasValidTwoSidedOdds) {

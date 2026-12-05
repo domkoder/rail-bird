@@ -89,6 +89,17 @@ describe("deriveRailActions", () => {
     expect(asSpectator.phase).toBe("ready-to-launch");
     expect(asSpectator.canLaunch).toBe(false);
     expect(asSpectator.launchDisabledReason).toContain("Resolver");
+
+    // On-chain launchBetVault rejects with InvalidDuration (6012) if < 300s remain
+    const tooLateToLaunch = deriveRailActions(
+      baseInput({
+        now: 4_750,
+        marketEndTs: 5_000,
+        walletPubkey: RESOLVER,
+      }),
+    );
+    expect(tooLateToLaunch.canLaunch).toBe(false);
+    expect(tooLateToLaunch.launchDisabledReason).toContain("5 minutes");
   });
 
   it("enables permissionless Refund Opening Stake when commit closes below minimum pot or one-sided", () => {
