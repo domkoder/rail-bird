@@ -310,4 +310,21 @@ describe("buildRailShareLinks", () => {
       "https://solscan.io/account/7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU?cluster=devnet",
     );
   });
+
+  it("includes network=mainnet in OBS Overlay URL for Live Mode (mainnet-beta) Rails", () => {
+    const links = buildRailShareLinks({
+      origin: "https://railbird.app",
+      pda: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+      cluster: "mainnet-beta",
+    });
+    expect(links.railUrl).toBe(
+      "https://railbird.app/rail/7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    );
+    expect(links.overlayUrl).toBe(
+      "https://railbird.app/overlay/7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU?network=mainnet",
+    );
+    expect(links.solscanUrl).toBe(
+      "https://solscan.io/account/7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    );
+  });
 });

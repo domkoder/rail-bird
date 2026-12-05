@@ -343,7 +343,10 @@ export function buildRailShareLinks(input: {
       : `https://solscan.io/account/${encodedPda}?cluster=${encodeURIComponent(input.cluster)}`;
   return {
     railUrl: `${cleanOrigin}/rail/${encodedPda}`,
-    overlayUrl: `${cleanOrigin}/overlay/${encodedPda}`,
+    overlayUrl:
+      input.cluster === "mainnet-beta"
+        ? `${cleanOrigin}/overlay/${encodedPda}?network=mainnet`
+        : `${cleanOrigin}/overlay/${encodedPda}`,
     solscanUrl,
   };
 }
