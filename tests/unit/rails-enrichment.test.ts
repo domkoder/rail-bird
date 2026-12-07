@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createEmptyBoardEnrichment, formatLiveFrameScore } from "@/lib/enrichment";
 import { mergeBoardEnrichment, splitRailsByTier, type BoardRail } from "@/lib/rails-board";
 
@@ -267,5 +267,16 @@ describe("mergeBoardEnrichment & splitRailsByTier", () => {
 
     const merged = mergeBoardEnrichment([legacyLongWindow, newlyCreated], enrichment);
     expect(merged.map((r) => r.pda)).toEqual([newlyCreated.pda, legacyLongWindow.pda]);
+  });
+
+  it("does not call Date.now() during initial empty-board merge (Next.js cacheComponents SSR safety)", () => {
+    const dateNowSpy = vi.spyOn(Date, "now");
+    try {
+      const merged = mergeBoardEnrichment([], createEmptyBoardEnrichment("devnet", false));
+      expect(merged).toEqual([]);
+      expect(dateNowSpy).not.toHaveBeenCalled();
+    } finally {
+      dateNowSpy.mockRestore();
+    }
   });
 });

@@ -81,8 +81,10 @@ function resolveRailSortTimestamp(
 export function sortBoardRailsByRecency<T extends BoardRail>(
   rails: T[],
   getMetadata: (rail: T) => RailMetadata | null = () => null,
-  nowSecs = Math.floor(Date.now() / 1000),
+  nowSecs?: number,
 ): T[] {
+  if (rails.length <= 1) return [...rails];
+  const effectiveNowSecs = nowSecs ?? Math.floor(Date.now() / 1000);
   return [...rails].sort((a, b) => {
     const aCompleted = isCompletedRailStatus(a.status.key) ? 1 : 0;
     const bCompleted = isCompletedRailStatus(b.status.key) ? 1 : 0;
@@ -90,8 +92,8 @@ export function sortBoardRailsByRecency<T extends BoardRail>(
       return aCompleted - bCompleted;
     }
     const tsDiff =
-      resolveRailSortTimestamp(b, getMetadata(b), nowSecs) -
-      resolveRailSortTimestamp(a, getMetadata(a), nowSecs);
+      resolveRailSortTimestamp(b, getMetadata(b), effectiveNowSecs) -
+      resolveRailSortTimestamp(a, getMetadata(a), effectiveNowSecs);
     if (tsDiff !== 0) return tsDiff;
     const deadlineDiff = b.commitEndTs - a.commitEndTs;
     if (deadlineDiff !== 0) return deadlineDiff;
@@ -193,7 +195,9 @@ export function matchesStatusFilter(
 export function mergeBoardEnrichment(
   rails: BoardRail[],
   enrichment: BoardEnrichmentPayload,
+  nowSecs?: number,
 ): EnrichedBoardRail[] {
+  if (rails.length === 0) return [];
   const enriched = rails.map((rail) => {
     const candidate = enrichment.verifiedResolvers[rail.resolver];
     const verifiedResolver = candidate && candidate.isActive ? candidate : null;
@@ -208,7 +212,7 @@ export function mergeBoardEnrichment(
     } satisfies EnrichedBoardRail;
   });
 
-  return sortBoardRailsByRecency(enriched, (rail) => rail.metadata);
+  return sortBoardRailsByRecency(enriched, (rail) => rail.metadata, nowSecs);
 }
 
 export function splitRailsByTier(rails: EnrichedBoardRail[]): {

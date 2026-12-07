@@ -54,6 +54,7 @@ interface BoardFetchState {
   nonce: number;
   rails: BoardRail[];
   enrichment: BoardEnrichmentPayload | null;
+  fetchedAtMs: number | null;
   error: string | null;
 }
 
@@ -66,6 +67,7 @@ export function MainBoard() {
     nonce: -1,
     rails: [],
     enrichment: null,
+    fetchedAtMs: null,
     error: null,
   });
   const [activeTier, setActiveTier] = useState<RailTier>("verified");
@@ -87,6 +89,7 @@ export function MainBoard() {
           nonce: refreshNonce,
           rails: data,
           enrichment,
+          fetchedAtMs: Date.now(),
           error: null,
         });
       } catch (err) {
@@ -96,6 +99,7 @@ export function MainBoard() {
           nonce: refreshNonce,
           rails: [],
           enrichment: createEmptyBoardEnrichment(network, true),
+          fetchedAtMs: Date.now(),
           error: err instanceof Error ? err.message : "Failed to load Rails from Solana.",
         });
       }
@@ -119,10 +123,18 @@ export function MainBoard() {
     [boardState.enrichment, boardState.network, network],
   );
   const error = boardState.network === network ? boardState.error : null;
+  const fetchedAtSecs =
+    boardState.network === network && boardState.fetchedAtMs !== null
+      ? Math.floor(boardState.fetchedAtMs / 1000)
+      : 0;
+  const generatedAt =
+    boardState.network === network && boardState.fetchedAtMs !== null
+      ? new Date(boardState.fetchedAtMs).toISOString()
+      : "";
 
   const enrichedRails = useMemo(
-    () => mergeBoardEnrichment(rawRails, enrichment),
-    [rawRails, enrichment],
+    () => mergeBoardEnrichment(rawRails, enrichment, fetchedAtSecs),
+    [rawRails, enrichment, fetchedAtSecs],
   );
 
   const { verified: verifiedRails, community: communityRails } = useMemo(
@@ -142,8 +154,8 @@ export function MainBoard() {
   );
 
   const analytics = useMemo(
-    () => aggregateAnalytics(network, rawRails, enrichment),
-    [network, rawRails, enrichment],
+    () => aggregateAnalytics(network, rawRails, enrichment, generatedAt),
+    [network, rawRails, enrichment, generatedAt],
   );
 
   const disciplineOptions = useMemo(
@@ -510,7 +522,7 @@ export function MainBoard() {
                                 {windowPrefix}
                               </Text>
                               <Text type="supporting" weight="semibold">
-                                {formatCountdown(targetTs)}
+                                {formatCountdown(targetTs, fetchedAtSecs)}
                               </Text>
                             </HStack>
                           )}

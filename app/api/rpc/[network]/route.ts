@@ -1,4 +1,5 @@
 import { isNetworkId, PUBLIC_RPC_URLS, type NetworkId } from "@/lib/network-constants";
+import { forwardRpcRequest } from "@/lib/rpc-proxy-transport";
 
 const MAX_BODY_BYTES = 256 * 1024; // 256 KiB
 
@@ -104,18 +105,11 @@ export async function POST(
 
   const upstreamUrl = resolveUpstreamRpcUrl(network);
   try {
-    const upstreamRes = await fetch(upstreamUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: rawBody,
-      cache: "no-store",
-    });
-
-    const responseText = await upstreamRes.text();
-    return new Response(responseText, {
-      status: upstreamRes.status,
+    const upstreamResult = await forwardRpcRequest(upstreamUrl, rawBody, parsed);
+    return new Response(upstreamResult.bodyText, {
+      status: upstreamResult.status,
       headers: {
-        "content-type": upstreamRes.headers.get("content-type") ?? "application/json",
+        "content-type": upstreamResult.contentType,
         "cache-control": "no-store",
       },
     });

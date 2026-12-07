@@ -416,3 +416,56 @@ test("renders cleanly from Solana alone when Supabase enrichment is unavailable"
   await expect(page.getByText(/^Score /)).toHaveCount(0);
   await expect(page.getByText("Will BTC hit 200k?")).toHaveCount(0);
 });
+
+test("prerenders / without Next.js unstable current-time client errors", async ({ page }) => {
+  const fixtures = await buildMockRpcFixtures();
+  await stubSolanaAndFaucet(page, fixtures);
+  await page.route("**/api/rails/enrichment*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        network: "devnet",
+        degraded: false,
+        verifiedResolvers: {
+          [fixtures.verifiedResolver]: {
+            pubkey: fixtures.verifiedResolver,
+            network: "devnet",
+            displayName: "RailBird Watch-Party Desk",
+            role: "Official Watch-Party",
+            xHandle: "@railbird_live",
+            avatarUrl: null,
+            isActive: true,
+          },
+        },
+        railMetadata: {},
+        oddsSnapshots: {},
+      }),
+    });
+  });
+
+  const unstableTimeErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() !== "error") return;
+    const text = msg.text();
+    if (
+      text.includes("blocking-prerender-current-time-client") ||
+      text.includes("Next.js encountered the unstable value")
+    ) {
+      unstableTimeErrors.push(text);
+    }
+  });
+  page.on("pageerror", (err) => {
+    if (
+      err.message.includes("blocking-prerender-current-time-client") ||
+      err.message.includes("Next.js encountered the unstable value")
+    ) {
+      unstableTimeErrors.push(err.message);
+    }
+  });
+
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.getByRole("heading", { name: "Cue-Sports Main Board" })).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(unstableTimeErrors).toEqual([]);
+});
