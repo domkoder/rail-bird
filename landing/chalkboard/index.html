@@ -1,0 +1,2223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chalkboard · RailBird</title>
+<meta name="description" content="Make a RailBird post for X in a minute. Pick a design, write it, see it in the timeline, post it.">
+<meta name="theme-color" content="#fafaf7">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Geist;src:url(fonts/geist-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-500.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-500-ext.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+:root{--x-bg:#fff;--x-ink:#0f1419;--x-gray:#536471;--x-line:#eff3f4;--x-edge:#cfd9de;--x-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--cue:#fafaf7;--cue-raised:#f1f0eb;--line:#e2e1db;--edge:#85847d;--ink:#121211;--ink-2:#4a4944;--ink-3:#686761;--on-ink:#fafaf7;--down:#b42b20;--shadow-pop:0 18px 44px -18px rgba(18,18,17,.32);--ease:cubic-bezier(.2,0,0,1);--sans:Geist,"Helvetica Neue",Arial,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--x-bg:#000;--x-ink:#e7e9ea;--x-gray:#71767b;--x-line:#2f3336;--x-edge:#2f3336;--cue:#111110;--cue-raised:#1b1b19;--line:#2c2c29;--edge:#6e6d67;--ink:#f4f3ee;--ink-2:#bebdb6;--ink-3:#9b9a93;--on-ink:#111110;--down:#ff7f70;--shadow-pop:0 18px 44px -18px rgba(0,0,0,.7);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cue);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:16px;height:64px;padding:0 24px;border-bottom:1px solid var(--line)}
+.top .logo{display:block;color:var(--ink)}
+.top .logo svg{display:block;height:22px;width:auto}
+.top .name{font:600 15px/1 var(--sans);letter-spacing:-.01em;padding-left:16px;border-left:1px solid var(--line);height:22px;display:flex;align-items:center;gap:8px}
+.top .for{font:500 13px/1 var(--mono);letter-spacing:.02em;color:var(--ink-3);text-transform:uppercase}
+.top .back{margin-left:auto}
+
+/* Buttons: always pills */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;border:1px solid transparent;background:none;font:500 15px/1.2 var(--sans);letter-spacing:-.005em;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .16s var(--ease),color .16s var(--ease),transform .16s var(--ease),border-color .16s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:var(--on-ink)}
+.btn.pri:hover{background:var(--ink-2)}
+.btn.sec{border-color:var(--ink);color:var(--ink)}
+.btn.sec:hover{background:var(--cue-raised)}
+.btn.quiet{padding:0 12px;color:var(--ink-2)}
+.btn.quiet:hover{color:var(--ink);background:var(--cue-raised)}
+.btn.sm{height:32px;padding:0 14px;font-size:14px}
+.btn.lg{height:52px;padding:0 24px;font-size:16px}
+.btn svg{width:16px;height:16px;flex:none}
+.btn[disabled]{background:var(--cue-raised);color:var(--ink-3);border-color:transparent;cursor:default}
+
+/* Segmented control */
+.seg{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:999px;background:var(--cue)}
+.seg button{height:30px;padding:0 13px;border:0;border-radius:999px;background:none;font:500 14px/1 var(--sans);color:var(--ink-2);cursor:pointer;white-space:nowrap;transition:background .16s var(--ease),color .16s var(--ease)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
+.seg button small{font:500 12px/1 var(--mono);opacity:.7;margin-left:6px}
+
+/* Layout: designs, preview, editor */
+.app{display:grid;grid-template-columns:296px minmax(0,1fr) 392px;height:calc(100vh - 64px);height:calc(100dvh - 64px)}
+.pane{overflow:auto;padding:24px 24px 40px;overscroll-behavior:contain}
+.pick{border-right:1px solid var(--line)}
+.edit{border-left:1px solid var(--line)}
+.step{display:flex;align-items:center;gap:12px;margin:0 0 20px;font:600 22px/1.25 var(--sans);letter-spacing:-.015em}
+.sb{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--on-ink);font:500 15px/1 var(--sans);flex:none}
+.sb i{font-style:normal;display:block;transform:rotate(-10deg)}
+
+/* Gallery */
+.group{margin:0 0 24px}
+.group h3{margin:0 0 10px;font:500 13px/1.3 var(--sans);color:var(--ink-3)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{display:grid;gap:8px;align-content:start;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.card .th{position:relative;display:grid;place-items:center;aspect-ratio:4/5;border-radius:12px;background:var(--cue-raised);overflow:hidden;transition:box-shadow .16s var(--ease)}
+.card canvas{display:block;max-width:100%;max-height:100%;box-shadow:0 0 0 1px var(--line)}
+.card span{font:500 14px/1.25 var(--sans);letter-spacing:-.005em;padding:0 2px}
+.card:hover .th{box-shadow:inset 0 0 0 1px var(--edge)}
+.card[aria-pressed="true"] .th{box-shadow:0 0 0 2px var(--ink)}
+.card:focus-visible{outline:0}
+.card:focus-visible .th{box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--cue),0 0 0 7px var(--ink)}
+
+/* Stage */
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--cue-raised)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px}
+.tools{display:flex;align-items:center;gap:8px}
+.wrap{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px 32px;overflow:hidden}
+#cv{display:block;touch-action:none;background:var(--cue)}
+#cv.grab{cursor:grab}
+#cv.grabbing{cursor:grabbing}
+.cap{margin:0;font-size:13px;line-height:1.35;color:var(--ink-3)}
+.under{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 24px 18px;min-height:50px}
+.seg.sm{padding:2px}
+.seg.sm button{height:26px;padding:0 11px;font-size:13px}
+
+/* The X preview: a post as the timeline shows it */
+.xp{display:flex;gap:12px;width:560px;padding:12px 16px 2px;background:var(--x-bg);color:var(--x-ink);border:1px solid var(--x-line);border-radius:16px;box-shadow:var(--shadow-pop);font:400 15px/20px var(--x-sans);text-align:left}
+.xp-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--x-ink);color:var(--x-bg)}
+.xp-av svg{display:block;width:22px;height:auto}
+.xp-main{flex:1;min-width:0}
+.xp-head{display:flex;align-items:baseline;gap:4px;white-space:nowrap;overflow:hidden}
+.xp-handle{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.xp,.xpf{transform-origin:50% 0}
+/* The part you are making, picked out on the profile. */
+.xpf-banner.on::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--x-ink);pointer-events:none}
+.xpf-av.on{border-color:var(--x-ink)}
+.xp-name{font-weight:700}
+.xp-handle,.xp-time{color:var(--x-gray)}
+.xp-text{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.xp-text:empty{display:none}
+.xp-media{margin-top:12px;border:1px solid var(--x-edge);border-radius:16px;overflow:hidden;line-height:0}
+.xp-acts{display:flex;justify-content:space-between;max-width:425px;padding:10px 0 8px;color:var(--x-gray)}
+.xp-acts svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wrap.bare .xp{display:block;width:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.wrap.bare .xp-av,.wrap.bare .xp-head,.wrap.bare .xp-text,.wrap.bare .xp-acts{display:none}
+.wrap.bare .xp-media{margin:0;border:0;border-radius:0;box-shadow:var(--shadow-pop)}
+
+/* Headers and profile pictures, on a profile */
+.xpf{position:relative;width:600px;background:var(--x-bg);color:var(--x-ink);border:1px solid var(--x-line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-pop);font:400 15px/20px var(--x-sans);text-align:left}
+.xpf-banner{position:relative;background:var(--x-line);line-height:0;overflow:hidden}
+.xpf-av{position:absolute;left:16px;border-radius:50%;border:4px solid var(--x-bg);background:var(--x-bg);overflow:hidden;line-height:0}
+.xpf-body{padding:12px 16px 18px}
+.xpf-body .xp-handle{display:block}
+.xpf-body p{margin:12px 0 0}
+.xpf-btn{float:right;margin-top:-4px;padding:8px 16px;border-radius:999px;background:var(--x-ink);color:var(--x-bg);font-weight:700;font-size:15px;line-height:20px}
+.xpf canvas{display:block}
+.drop{position:absolute;inset:8px 24px;display:none;place-items:center;border:2px dashed var(--ink);border-radius:24px;background:color-mix(in srgb,var(--cue) 80%,transparent);font:500 15px/1 var(--sans)}
+.stage.dragging .drop{display:grid}
+
+/* Editor */
+.about{margin:-8px 0 24px;color:var(--ink-2)}
+.about b{color:var(--ink);font-weight:600}
+.f{margin:0 0 20px}
+.f>label,.f>.lab{display:block;margin:0 0 8px;font:500 15px/1.2 var(--sans);letter-spacing:-.005em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.in{display:block;width:100%;height:40px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;background:var(--cue);font:400 16px/1.2 var(--sans);transition:border-color .16s var(--ease)}
+.in:hover{border-color:var(--ink-2)}
+.in:focus{outline:2px solid var(--ink);outline-offset:2px}
+textarea.in{height:auto;min-height:72px;padding:10px 16px;border-radius:12px;line-height:1.4;resize:vertical}
+select.in{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23686761' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.hint{margin:6px 2px 0;font-size:13px;line-height:1.45;color:var(--ink-3)}
+.warn{color:var(--down)}
+.sub-h{margin:32px 0 16px;padding-top:24px;border-top:1px solid var(--line);font:600 15px/1.2 var(--sans)}
+.seg.wide{display:flex}
+.seg.wide button{flex:1}
+
+/* Photo picker: photos sit inside balls */
+.photos{display:flex;flex-wrap:wrap;gap:10px}
+.ph{position:relative;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--cue-raised) center/cover no-repeat;cursor:pointer;transition:box-shadow .16s var(--ease)}
+.ph[aria-pressed="true"]{box-shadow:0 0 0 2px var(--cue),0 0 0 4px var(--ink)}
+.ph.add,.ph.none{display:grid;place-items:center;border:1px dashed var(--edge);background:none;color:var(--ink-2)}
+.ph.add svg,.ph.none svg{width:18px;height:18px}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:14px;color:var(--ink-2)}
+.ctl input[type=range]{flex:1;accent-color:var(--ink)}
+.check{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--ink)}
+
+/* Download */
+/* Bracket results */
+.res{display:grid;gap:14px;margin-top:4px}
+.res h4{margin:0 0 6px;font:500 13px/1.3 var(--sans);color:var(--ink-3)}
+.res .seg{margin:0 0 6px}
+.res .seg button{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.res .none{margin:0;font-size:14px;color:var(--ink-3)}
+.res-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;color:var(--ink-3)}
+#cv.tap{cursor:pointer}
+.dl{margin-top:36px;padding-top:28px;border-top:1px solid var(--line)}
+.dl .btn.lg{width:100%}
+.dl .row{display:flex;gap:8px;margin-top:10px}
+.dl .row .btn{flex:1}
+.foot{margin-top:16px;font-size:13px;line-height:1.5;color:var(--ink-3)}
+.foot a{color:var(--ink-2)}
+
+/* Post it: the words, the checks, the description */
+.labrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px}
+.labrow label,.labrow .lab{font:500 15px/1.2 var(--sans);letter-spacing:-.005em}
+.labrow .btn{margin:-8px -10px -8px 0}
+.count{font:500 13px/1 var(--mono);color:var(--ink-3)}
+.count.over{color:var(--down)}
+#words{min-height:128px}
+.wordtools{display:flex;flex-wrap:wrap;gap:2px;margin:6px 0 0 -12px}
+.voice{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.voice li{position:relative;padding-left:16px;font-size:13px;line-height:1.45;color:var(--down)}
+.voice li::before{content:"";position:absolute;left:3px;top:.5em;width:6px;height:6px;border-radius:50%;background:currentColor}
+.tip:empty{display:none}
+.alt{margin:0;padding:10px 14px;border-radius:12px;background:var(--cue-raised);font-size:14px;line-height:1.45;color:var(--ink-2)}
+.reset{margin-top:8px}
+
+.toast{position:fixed;left:50%;bottom:24px;z-index:30;transform:translate(-50%,16px);opacity:0;padding:12px 20px;border-radius:999px;background:var(--ink);color:var(--on-ink);font:500 15px/1.2 var(--sans);pointer-events:none;transition:opacity .24s var(--ease),transform .24s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.mbar{display:none}
+.tgl{display:none}
+.btn.ico{width:36px;height:36px;padding:0}
+
+@media (max-width:1199px){
+  .app{grid-template-columns:248px minmax(0,1fr) 360px}
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+}
+@media (max-width:979px){
+  .top{height:56px;padding:0 16px}
+  .top .back span{display:none}
+  .app{display:flex;flex-direction:column;height:auto}
+  .stage{order:1;position:sticky;top:0;z-index:5;height:clamp(300px,48vh,560px);border-bottom:1px solid var(--line)}
+  .pick{order:2;border:0;padding:20px 0 4px;overflow:visible}
+  .pick .step{padding:0 16px}
+  .edit{order:3;border:0;padding:20px 16px 112px;overflow:visible}
+  .edit .f,.edit .step,.edit .sub-h{scroll-margin-top:calc(clamp(300px,48vh,560px) + 16px)}
+  .bar{padding:10px 12px;gap:8px;justify-content:center}
+  .wrap{padding:4px 16px}
+  /* On X, on a phone: the post at full size, scrolled like the timeline. */
+  .stage.feed{position:relative;height:auto}
+  .stage.feed .wrap{flex:none;padding:8px 0 4px}
+  .stage.feed .xp{border-radius:0;border-left:0;border-right:0;box-shadow:none}
+  .under{padding:4px 12px 10px;min-height:40px;gap:10px}
+  .cap{font-size:12px}
+  .group{margin:0}
+  .group h3{display:none}
+  #gallery{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 16px;scroll-snap-type:x proximity;scrollbar-width:none}
+  #gallery::-webkit-scrollbar{display:none}
+  .group,.cards{display:contents}
+  .card{flex:0 0 104px;scroll-snap-align:start}
+  .card span{font-size:13px}
+  .dl{margin-top:28px}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--cue);border-top:1px solid var(--line)}
+  .mbar .btn{flex:1}
+  .mbar .btn.sec{flex:0 0 auto}
+  .toast{bottom:88px}
+}
+@media (max-width:599px){
+  .top .for{display:none}
+  .bar{flex-wrap:nowrap;gap:6px;padding:10px 12px 6px}
+  #themes{display:none}
+  .tgl{display:inline-flex}
+  #shuffle{width:36px;height:36px;padding:0}
+  #shuffle span{display:none}
+  .bar .seg button{height:30px;padding:0 11px;font-size:14px}
+  .tools{gap:6px}
+}
+@media (max-width:420px){
+  .seg button{padding:0 10px;font-size:13px}
+  .seg button small{display:none}
+  .btn.sm{padding:0 12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.in::placeholder{color:var(--ink-3);opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../" aria-label="RailBird home"><svg viewBox="0 -76 412.51 78" width="116" height="22" aria-hidden="true"><g fill="currentColor"><path d="M19.83 -54.17a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0ZM0.00 -19.83a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0ZM39.66 -19.83a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0Z"/><path d="M110.31 0V-53.4H122.31L122.81 -38.6L121.71 -38.8Q122.91 -46.5 126.26 -49.95Q129.61 -53.4 135.41 -53.4H140.31V-42.4H135.31Q131.21 -42.4 128.51 -41.2Q125.81 -40 124.46 -37.45Q123.11 -34.9 123.11 -30.8V0Z M159.11 1.2Q150.71 1.2 145.61 -2.65Q140.51 -6.5 140.51 -13.4Q140.51 -20.3 144.81 -24.2Q149.11 -28.1 157.91 -29.8L175.61 -33.3Q175.61 -39 173.01 -41.85Q170.41 -44.7 165.31 -44.7Q160.71 -44.7 158.06 -42.55Q155.41 -40.4 154.41 -36.4L141.41 -37Q143.01 -45.5 149.21 -50.05Q155.41 -54.6 165.31 -54.6Q176.71 -54.6 182.56 -48.85Q188.41 -43.1 188.41 -32.4V-13Q188.41 -10.9 189.16 -10.1Q189.91 -9.3 191.41 -9.3H193.11V0Q192.51 0.2 191.16 0.3Q189.81 0.4 188.41 0.4Q185.11 0.4 182.51 -0.65Q179.91 -1.7 178.51 -4.35Q177.11 -7 177.11 -11.6L178.21 -10.8Q177.41 -7.3 174.76 -4.55Q172.11 -1.8 168.11 -0.3Q164.11 1.2 159.11 1.2ZM161.71 -8.1Q166.01 -8.1 169.11 -9.8Q172.21 -11.5 173.91 -14.5Q175.61 -17.5 175.61 -21.6V-24.6L161.81 -21.8Q157.51 -20.9 155.66 -19.15Q153.81 -17.4 153.81 -14.6Q153.81 -11.5 155.86 -9.8Q157.91 -8.1 161.71 -8.1Z M196.81 0V-53.4H209.61V0ZM196.61 -60.5V-71.9H209.91V-60.5Z M231.81 0Q226.01 0 222.51 -3Q219.01 -6 219.01 -12.6V-71H231.81V-13.9Q231.81 -11.9 232.86 -10.9Q233.91 -9.9 235.81 -9.9H239.71V0Z M272.61 1.2Q267.01 1.2 262.86 -1.2Q258.71 -3.6 256.41 -7.9L256.11 0H243.91V-71H256.71V-45.8Q258.91 -49.5 263.01 -52.05Q267.11 -54.6 272.61 -54.6Q279.51 -54.6 284.56 -51.15Q289.61 -47.7 292.36 -41.45Q295.11 -35.2 295.11 -26.7Q295.11 -18.2 292.36 -11.95Q289.61 -5.7 284.56 -2.25Q279.51 1.2 272.61 1.2ZM269.71 -9.2Q275.21 -9.2 278.51 -13.85Q281.81 -18.5 281.81 -26.7Q281.81 -35 278.56 -39.6Q275.31 -44.2 269.81 -44.2Q265.71 -44.2 262.76 -42.15Q259.81 -40.1 258.26 -36.2Q256.71 -32.3 256.71 -26.7Q256.71 -21.3 258.26 -17.35Q259.81 -13.4 262.71 -11.3Q265.61 -9.2 269.71 -9.2Z M301.01 0V-53.4H313.81V0ZM300.81 -60.5V-71.9H314.11V-60.5Z M324.51 0V-53.4H336.51L337.01 -38.6L335.91 -38.8Q337.11 -46.5 340.46 -49.95Q343.81 -53.4 349.61 -53.4H354.51V-42.4H349.51Q345.41 -42.4 342.71 -41.2Q340.01 -40 338.66 -37.45Q337.31 -34.9 337.31 -30.8V0Z M376.41 1.2Q369.61 1.2 364.66 -2.2Q359.71 -5.6 357.01 -11.9Q354.31 -18.2 354.31 -26.7Q354.31 -35.2 357.01 -41.5Q359.71 -47.8 364.71 -51.2Q369.71 -54.6 376.41 -54.6Q382.01 -54.6 386.26 -52.3Q390.51 -50 392.71 -45.8V-71H405.51V0H393.31L393.01 -7.9Q390.81 -3.6 386.41 -1.2Q382.01 1.2 376.41 1.2ZM380.31 -9.2Q384.31 -9.2 387.06 -11.2Q389.81 -13.2 391.26 -17.15Q392.71 -21.1 392.71 -26.7Q392.71 -32.4 391.26 -36.3Q389.81 -40.2 387.06 -42.2Q384.31 -44.2 380.31 -44.2Q374.51 -44.2 371.06 -39.55Q367.61 -34.9 367.61 -26.7Q367.61 -18.7 371.06 -13.95Q374.51 -9.2 380.31 -9.2Z"/></g></svg></a>
+  <span class="name">Chalkboard <span class="for">posts for X</span></span>
+  <a class="btn quiet back" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H4M7.5 4.5 4 8l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the site</span></a>
+</header>
+<main class="app">
+  <section class="pane pick" aria-labelledby="pick-h">
+    <h2 class="step" id="pick-h"><span class="sb" aria-hidden="true"><i>1</i></span>Pick a design</h2>
+    <div id="gallery"></div>
+  </section>
+  <section class="stage" id="stage" aria-label="Preview">
+    <div class="bar">
+      <div class="seg" id="formats" role="group" aria-label="Size"></div>
+      <div class="tools">
+        <div class="seg" id="themes" role="group" aria-label="Ground">
+          <button type="button" data-theme="light">Light</button>
+          <button type="button" data-theme="dark">Dark</button>
+        </div>
+        <button class="btn sec sm ico tgl" type="button" id="themeT" aria-label="Switch between light and dark">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5Z" fill="currentColor"/></svg>
+        </button>
+        <button class="btn sec sm" type="button" id="shuffle" title="Try another layout of this design" aria-label="Shuffle the layout">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h2.2c1.4 0 2.2.6 3 1.8l1.6 3.4c.8 1.2 1.6 1.8 3 1.8H14M2 11.5h2.2c1 0 1.7-.3 2.3-1M14 4.5h-2.2c-1 0-1.7.3-2.3 1M12 2.5l2 2-2 2M12 9.5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Shuffle</span>
+        </button>
+      </div>
+    </div>
+    <div class="wrap" id="wrap">
+      <!-- A post as the X timeline shows it. The canvas moves into the profile mock for headers and profile pictures. -->
+      <article class="xp" id="xp" aria-label="How the post looks on X">
+        <div class="xp-av" aria-hidden="true"><svg viewBox="-20 -10 40 37.32" aria-hidden="true"><g fill="currentColor"><path d="M-10.00 0.00a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM-20.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM0.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0Z"/></g></svg></div>
+        <div class="xp-main">
+          <div class="xp-head"><b class="xp-name">RailBird</b><span class="xp-handle" id="xpHandle">@railbird</span><span class="xp-time">· now</span></div>
+          <p class="xp-text" id="xpText"></p>
+          <div class="xp-media" id="media"><canvas id="cv" role="img" aria-label="Preview of your post"></canvas></div>
+          <div class="xp-acts" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 5.5h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-6.5L8 20.5V17H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H16a3.5 3.5 0 0 1 3.5 3.5v1.5M17 20l3.5-3.5L17 13M20.5 16.5H8A3.5 3.5 0 0 1 4.5 13v-1.5"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M5 20V12M10 20V5M15 20v-9M20 20v-5"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4Z"/></svg>
+          </div>
+        </div>
+      </article>
+      <!-- Headers and profile pictures: how they sit on a profile. -->
+      <div class="xpf" id="xpf" aria-label="How it looks on your X profile" hidden>
+        <div class="xpf-banner" id="banner"></div>
+        <div class="xpf-av" id="pfp"></div>
+        <div class="xpf-body">
+          <div class="xpf-btn" aria-hidden="true">Follow</div>
+          <b class="xp-name">RailBird</b>
+          <span class="xp-handle">@railbird</span>
+          <p>Live markets on pool and snooker. Settled on Solana.</p>
+        </div>
+      </div>
+      <div class="drop" aria-hidden="true">Drop the photo here</div>
+    </div>
+    <div class="under">
+      <div class="seg sm" id="view" role="group" aria-label="Preview">
+        <button type="button" data-view="feed">On X</button>
+        <button type="button" data-view="image">Image only</button>
+      </div>
+      <p class="cap" id="cap"></p>
+    </div>
+  </section>
+  <section class="pane edit" aria-labelledby="edit-h">
+    <h2 class="step" id="edit-h"><span class="sb" aria-hidden="true"><i>2</i></span>Write it</h2>
+    <p class="about" id="about"></p>
+    <form id="form" autocomplete="off" onsubmit="return false"></form>
+    <div class="dl" id="dl">
+      <h2 class="step" id="post-h"><span class="sb" aria-hidden="true"><i>3</i></span><span id="post-t">Post it</span></h2>
+      <div id="compose">
+        <div class="f">
+          <div class="labrow"><label for="words">Words for the post</label><span class="count" id="count" aria-live="polite"></span></div>
+          <textarea class="in" id="words" rows="5" spellcheck="true"></textarea>
+          <div class="wordtools">
+            <button class="btn quiet sm" type="button" id="another">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Suggest another</button>
+            <button class="btn quiet sm" type="button" id="copyWords">Copy words</button>
+          </div>
+          <ul class="voice" id="voice" hidden></ul>
+          <p class="hint tip" id="tip"></p>
+        </div>
+        <div class="f">
+          <div class="labrow"><span class="lab">Image description</span><button class="btn quiet sm" type="button" id="copyAlt">Copy</button></div>
+          <p class="alt" id="alt"></p>
+          <p class="hint">On X, tap Add description under the image and paste it. Screen readers read it out.</p>
+        </div>
+      </div>
+      <button class="btn pri lg" type="button" id="share">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Post on X</span></button>
+      <div class="row">
+        <button class="btn sec" type="button" id="copy">Copy image</button>
+        <button class="btn sec" type="button" id="download">Download PNG</button>
+      </div>
+      <p class="foot" id="foot"></p>
+      <button class="btn quiet sm reset" type="button" id="reset">Start this design over</button>
+    </div>
+  </section>
+</main>
+<div class="mbar"><button class="btn pri" type="button" data-act="share">Post on X</button><button class="btn sec" type="button" data-act="download">Save</button></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>/* Chalkboard engine. Draws RailBird posts on a canvas at full size.
+   Everything is a ball, a ring or a line. Black and white; photos bring the colour. */
+(function () {
+  'use strict';
+
+  var SANS = 'Geist, "Helvetica Neue", Arial, sans-serif';
+  var MONO = '"Geist Mono", ui-monospace, Menlo, monospace';
+  var CAP = 0.71; // Geist cap height
+  var TAU = Math.PI * 2;
+  var LOGO = {"lockup":{"vb":[0.0,-76.0,412.51,78.0],"d":["M19.83 -54.17a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0ZM0.00 -19.83a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0ZM39.66 -19.83a19.83 19.83 0 1 0 39.66 0a19.83 19.83 0 1 0 -39.66 0Z","M110.31 0V-53.4H122.31L122.81 -38.6L121.71 -38.8Q122.91 -46.5 126.26 -49.95Q129.61 -53.4 135.41 -53.4H140.31V-42.4H135.31Q131.21 -42.4 128.51 -41.2Q125.81 -40 124.46 -37.45Q123.11 -34.9 123.11 -30.8V0Z M159.11 1.2Q150.71 1.2 145.61 -2.65Q140.51 -6.5 140.51 -13.4Q140.51 -20.3 144.81 -24.2Q149.11 -28.1 157.91 -29.8L175.61 -33.3Q175.61 -39 173.01 -41.85Q170.41 -44.7 165.31 -44.7Q160.71 -44.7 158.06 -42.55Q155.41 -40.4 154.41 -36.4L141.41 -37Q143.01 -45.5 149.21 -50.05Q155.41 -54.6 165.31 -54.6Q176.71 -54.6 182.56 -48.85Q188.41 -43.1 188.41 -32.4V-13Q188.41 -10.9 189.16 -10.1Q189.91 -9.3 191.41 -9.3H193.11V0Q192.51 0.2 191.16 0.3Q189.81 0.4 188.41 0.4Q185.11 0.4 182.51 -0.65Q179.91 -1.7 178.51 -4.35Q177.11 -7 177.11 -11.6L178.21 -10.8Q177.41 -7.3 174.76 -4.55Q172.11 -1.8 168.11 -0.3Q164.11 1.2 159.11 1.2ZM161.71 -8.1Q166.01 -8.1 169.11 -9.8Q172.21 -11.5 173.91 -14.5Q175.61 -17.5 175.61 -21.6V-24.6L161.81 -21.8Q157.51 -20.9 155.66 -19.15Q153.81 -17.4 153.81 -14.6Q153.81 -11.5 155.86 -9.8Q157.91 -8.1 161.71 -8.1Z M196.81 0V-53.4H209.61V0ZM196.61 -60.5V-71.9H209.91V-60.5Z M231.81 0Q226.01 0 222.51 -3Q219.01 -6 219.01 -12.6V-71H231.81V-13.9Q231.81 -11.9 232.86 -10.9Q233.91 -9.9 235.81 -9.9H239.71V0Z M272.61 1.2Q267.01 1.2 262.86 -1.2Q258.71 -3.6 256.41 -7.9L256.11 0H243.91V-71H256.71V-45.8Q258.91 -49.5 263.01 -52.05Q267.11 -54.6 272.61 -54.6Q279.51 -54.6 284.56 -51.15Q289.61 -47.7 292.36 -41.45Q295.11 -35.2 295.11 -26.7Q295.11 -18.2 292.36 -11.95Q289.61 -5.7 284.56 -2.25Q279.51 1.2 272.61 1.2ZM269.71 -9.2Q275.21 -9.2 278.51 -13.85Q281.81 -18.5 281.81 -26.7Q281.81 -35 278.56 -39.6Q275.31 -44.2 269.81 -44.2Q265.71 -44.2 262.76 -42.15Q259.81 -40.1 258.26 -36.2Q256.71 -32.3 256.71 -26.7Q256.71 -21.3 258.26 -17.35Q259.81 -13.4 262.71 -11.3Q265.61 -9.2 269.71 -9.2Z M301.01 0V-53.4H313.81V0ZM300.81 -60.5V-71.9H314.11V-60.5Z M324.51 0V-53.4H336.51L337.01 -38.6L335.91 -38.8Q337.11 -46.5 340.46 -49.95Q343.81 -53.4 349.61 -53.4H354.51V-42.4H349.51Q345.41 -42.4 342.71 -41.2Q340.01 -40 338.66 -37.45Q337.31 -34.9 337.31 -30.8V0Z M376.41 1.2Q369.61 1.2 364.66 -2.2Q359.71 -5.6 357.01 -11.9Q354.31 -18.2 354.31 -26.7Q354.31 -35.2 357.01 -41.5Q359.71 -47.8 364.71 -51.2Q369.71 -54.6 376.41 -54.6Q382.01 -54.6 386.26 -52.3Q390.51 -50 392.71 -45.8V-71H405.51V0H393.31L393.01 -7.9Q390.81 -3.6 386.41 -1.2Q382.01 1.2 376.41 1.2ZM380.31 -9.2Q384.31 -9.2 387.06 -11.2Q389.81 -13.2 391.26 -17.15Q392.71 -21.1 392.71 -26.7Q392.71 -32.4 391.26 -36.3Q389.81 -40.2 387.06 -42.2Q384.31 -44.2 380.31 -44.2Q374.51 -44.2 371.06 -39.55Q367.61 -34.9 367.61 -26.7Q367.61 -18.7 371.06 -13.95Q374.51 -9.2 380.31 -9.2Z"]},"mark":{"vb":[-20.0,-10.0,40.0,37.32],"d":["M-10.00 0.00a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM-20.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM0.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0Z"]}};
+
+  var THEMES = {
+    light: { bg: '#fafaf7', ink: '#121211', ink2: '#4a4944', ink3: '#686761', raised: '#f1f0eb', line: '#e2e1db', on: '#fafaf7' },
+    dark: { bg: '#111110', ink: '#f4f3ee', ink2: '#bebdb6', ink3: '#9b9a93', raised: '#1b1b19', line: '#2c2c29', on: '#111110' }
+  };
+
+  // pad is [top, right, bottom, left].
+  var FORMATS = {
+    portrait: { w: 1080, h: 1350, k: 1, pad: [56, 56, 56, 56], name: 'Tall', ratio: '4:5', use: 'Takes up the most room in the phone timeline' },
+    square: { w: 1080, h: 1080, k: 1, pad: [56, 56, 56, 56], name: 'Square', ratio: '1:1', use: 'Shows in full in the phone timeline' },
+    wide: { w: 1600, h: 900, k: 1.08, pad: [60, 64, 60, 64], name: 'Wide', ratio: '16:9', use: 'Shows in full everywhere, phone and web' },
+    article: { w: 1500, h: 600, k: 1.05, pad: [48, 60, 48, 60], name: 'Article cover', ratio: '5:2', use: 'The cover of an X Article' },
+    header: { w: 1500, h: 500, k: 1, pad: [44, 64, 44, 64], name: 'X header', ratio: '3:1', use: 'Your profile banner' },
+    avatar: { w: 800, h: 800, k: 1, pad: [0, 0, 0, 0], name: 'Profile picture', ratio: '1:1', use: 'X shows it in a circle' }
+  };
+  var POST = ['portrait', 'square', 'wide'];
+
+  /* ---------- text ---------- */
+  var mc = document.createElement('canvas').getContext('2d');
+  var cache = new Map();
+  function w100(st, s) {
+    var key = st.wt + st.fam + '|' + s, v = cache.get(key);
+    if (v === undefined) { mc.font = st.wt + ' 100px ' + st.fam; v = mc.measureText(s).width; cache.set(key, v); }
+    return v;
+  }
+  function chars(s) { return Array.from(s); }
+  function tw(st, s, size) {
+    var n = chars(s).length;
+    return w100(st, s) * size / 100 + (n > 1 ? st.tr * size * (n - 1) : 0);
+  }
+  // Draw with tracking. Each glyph sits where the shaped run would put it, so kerning survives.
+  function put(ctx, st, s, x, y, size, color, align) {
+    var w = tw(st, s, size);
+    if (align === 'center') x -= w / 2; else if (align === 'right') x -= w;
+    ctx.font = st.wt + ' ' + size + 'px ' + st.fam;
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if (!st.tr) { ctx.fillText(s, x, y); return w; }
+    var cs = chars(s), pre = '';
+    for (var i = 0; i < cs.length; i++) {
+      var ox = (w100(st, pre + cs[i]) - w100(st, cs[i])) * size / 100 + st.tr * size * i;
+      ctx.fillText(cs[i], x + ox, y);
+      pre += cs[i];
+    }
+    return w;
+  }
+  function words(s) { return String(s || '').trim().split(/\s+/).filter(Boolean); }
+  function greedy(st, s, size, maxW) {
+    var out = [];
+    String(s || '').split('\n').forEach(function (para) {
+      var ws = words(para), line = '';
+      ws.forEach(function (wd) {
+        var t = line ? line + ' ' + wd : wd;
+        if (line && tw(st, t, size) > maxW) { out.push(line); line = wd; } else line = t;
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+  // Split words into n lines so the longest line is as short as it can be.
+  function balanced(st, ws, n) {
+    var best = null;
+    (function rec(start, left, acc, mx) {
+      if (best && mx >= best.w) return;
+      if (left === 1) {
+        var l = ws.slice(start).join(' '), w = Math.max(mx, tw(st, l, 100));
+        if (!best || w < best.w) best = { w: w, lines: acc.concat([l]) };
+        return;
+      }
+      for (var i = start + 1; i <= ws.length - left + 1; i++) {
+        var l2 = ws.slice(start, i).join(' ');
+        rec(i, left - 1, acc.concat([l2]), Math.max(mx, tw(st, l2, 100)));
+      }
+    })(0, n, [], 0);
+    return best;
+  }
+  // Greedy wrap, then even the lines out so no word is left alone on the last one.
+  function wrap(st, s, size, maxW) {
+    var g = greedy(st, s, size, maxW);
+    if (g.length < 2 || String(s).indexOf('\n') >= 0) return g;
+    var b = balanced(st, words(s), g.length);
+    return b && b.w * size / 100 <= maxW + 0.5 ? b.lines : g;
+  }
+  function blockH(n, size, lh) { return n ? CAP * size + (n - 1) * lh * size : 0; }
+  // Largest size that fits maxW, maxH and maxLines. Prefers fewer lines unless more lines are clearly bigger.
+  function fit(st, s, o) {
+    s = String(s || '').trim();
+    if (!s) return { size: 0, lines: [], h: 0, w: 0 };
+    var hard = s.split('\n').map(function (x) { return x.trim(); }).filter(Boolean), best = null;
+    function lim(n, wmax) { return Math.min(o.max, o.maxW * 100 / wmax, o.maxH ? o.maxH / (CAP + (n - 1) * o.lh) : 1e9); }
+    if (hard.length > 1) {
+      var wm = Math.max.apply(null, hard.map(function (l) { return tw(st, l, 100); }));
+      best = { size: lim(hard.length, wm), lines: hard };
+    } else {
+      var ws = words(s);
+      for (var n = 1; n <= Math.min(o.lines, ws.length); n++) {
+        var b = balanced(st, ws, n); if (!b) continue;
+        var size = lim(n, b.w);
+        if (!best || size > best.size * 1.06) best = { size: size, lines: b.lines };
+      }
+    }
+    best.over = best.size < o.min;
+    if (best.over) { best.size = o.min; best.lines = greedy(st, s, o.min, o.maxW); }
+    best.size = Math.floor(best.size);
+    best.h = blockH(best.lines.length, best.size, o.lh);
+    best.w = Math.max.apply(null, best.lines.map(function (l) { return tw(st, l, best.size); }));
+    return best;
+  }
+
+  /* ---------- helpers ---------- */
+  function rng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function gauss(r) { var u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  var paths = {};
+  function logoPaths(kind) { return paths[kind] || (paths[kind] = LOGO[kind].d.map(function (d) { return new Path2D(d); })); }
+  function circleHitsRect(cx, cy, r, x0, y0, x1, y1) {
+    var dx = cx - clamp(cx, x0, x1), dy = cy - clamp(cy, y0, y1);
+    return dx * dx + dy * dy < r * r;
+  }
+
+  function Ctx(ctx, spec) {
+    var F = FORMATS[spec.format], k = F.k, T = THEMES[spec.theme === 'dark' ? 'dark' : 'light'];
+    var c = {
+      ctx: ctx, W: F.w, H: F.h, k: k, T: T, fmt: spec.format, spec: spec, f: spec.f, notes: [], solids: [],
+      rnd: rng(spec.seed * 7919 + 17), v: spec.seed | 0, photo: spec.photo,
+      st: {
+        kicker: { fam: SANS, wt: 500, tr: -0.01 },
+        head: { fam: SANS, wt: 600, tr: -0.045 },
+        sub: { fam: SANS, wt: 400, tr: -0.01 },
+        num: { fam: SANS, wt: 500, tr: -0.06 },
+        word: { fam: SANS, wt: 700, tr: -0.04 },
+        name: { fam: SANS, wt: 600, tr: -0.02 },
+        meta: { fam: MONO, wt: 500, tr: 0.02 },
+        small: { fam: SANS, wt: 400, tr: 0 }
+      }
+    };
+    var p = F.pad;
+    c.pad = { t: p[0], r: p[1], b: p[2], l: p[3] };
+    c.logoH = 34 * k; c.metaSize = 22 * k;
+    var live = spec.f.mode === 'live';
+    c.live = live;
+    var top = c.pad.t + c.logoH + 56 * k;
+    var bottom = F.h - c.pad.b - CAP * c.metaSize - 56 * k - (live ? 46 * k : 0);
+    c.box = { x: c.pad.l, y: top, w: F.w - c.pad.l - c.pad.r, h: bottom - top, r: F.w - c.pad.r, b: bottom };
+    return c;
+  }
+
+  function note(c, key, msg) { if (!c.notes.some(function (n) { return n.key === key; })) c.notes.push({ key: key, msg: msg }); }
+
+  // A text stack: kicker, headline, sub. Measures first so layouts can place it.
+  function stack(c, o) {
+    var k = c.k, T = c.T, st = c.st, parts = [];
+    var maxW = o.maxW, align = o.align || 'left';
+    if (o.kicker) parts.push({ st: st.kicker, lines: wrap(st.kicker, o.kicker, 30 * k * (o.ks || 1), maxW), size: 30 * k * (o.ks || 1), lh: 1.2, color: T.ink2 });
+    if (o.head) {
+      var h = fit(st.head, o.head, { maxW: maxW, maxH: o.headH, lines: o.headLines || 2, max: o.headMax, min: o.headMin, lh: 0.95 });
+      if (h.over) note(c, o.headKey || 'headline', 'Long line. Shorter reads better: it has been set smaller to fit.');
+      parts.push({ st: st.head, lines: h.lines, size: h.size, lh: 0.95, color: T.ink, head: true });
+    }
+    if (o.sub) {
+      var ss = 34 * k * (o.ss || 1), sw = Math.min(maxW, (o.subW || 780) * k), sl = wrap(st.sub, o.sub, ss, sw);
+      if (sl.length > (o.subLines || 3)) {
+        ss = 30 * k * (o.ss || 1); sl = wrap(st.sub, o.sub, ss, sw);
+        if (sl.length > (o.subLines || 3)) { note(c, o.subKey || 'sub', 'Long line. Keep it to one or two short sentences.'); }
+      }
+      parts.push({ st: st.sub, lines: sl, size: ss, lh: 1.3, color: T.ink2 });
+    }
+    if (o.meta) parts.push({ st: st.meta, lines: [String(o.meta).toUpperCase()], size: 20 * k, lh: 1.2, color: T.ink, metaLine: true });
+    var y = 0, w = 0;
+    parts.forEach(function (pt, i) {
+      if (i) { var prev = parts[i - 1]; y += pt.metaLine ? 44 * k : prev.head ? 0.26 * prev.size + 30 * k : 0.25 * prev.size + 30 * k; }
+      pt.y = y; y += blockH(pt.lines.length, pt.size, pt.lh);
+      pt.lines.forEach(function (l) { w = Math.max(w, tw(pt.st, l, pt.size)); });
+    });
+    return {
+      h: y, w: w, parts: parts,
+      draw: function (x, yTop) {
+        parts.forEach(function (pt) {
+          pt.lines.forEach(function (l, j) {
+            put(c.ctx, pt.st, l, x, yTop + pt.y + CAP * pt.size + j * pt.lh * pt.size, pt.size, pt.color, align);
+          });
+        });
+      }
+    };
+  }
+
+  /* ---------- drawing parts ---------- */
+  function disc(c, x, y, r, color) { var g = c.ctx; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = color || c.T.ink; g.fill(); }
+  function hoop(c, x, y, r, lw, color) { var g = c.ctx; g.beginPath(); g.arc(x, y, r - lw / 2, 0, TAU); g.lineWidth = lw; g.strokeStyle = color || c.T.ink; g.stroke(); }
+  function solid(c, x, y, r) { disc(c, x, y, r); c.solids.push({ x: x, y: y, r: r }); }
+  function rail(c, x1, x2, y, t) { var g = c.ctx; g.beginPath(); g.moveTo(x1 + t / 2, y); g.lineTo(x2 - t / 2, y); g.lineWidth = t; g.lineCap = 'round'; g.strokeStyle = c.T.ink; g.stroke(); g.lineCap = 'butt'; }
+  function dots(c, pts, dotR, gap) {
+    var g = c.ctx; g.save(); g.beginPath(); g.moveTo(pts[0], pts[1]);
+    for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.setLineDash([0.001, gap]); g.lineCap = 'round'; g.lineWidth = dotR * 2; g.strokeStyle = c.T.ink; g.stroke(); g.restore();
+  }
+  // A number inside a ball: sans, slightly tilted, as if still rolling.
+  function ballNum(c, s, x, y, maxW, maxSize, rot, color) {
+    s = String(s || '').trim(); if (!s) return;
+    var st = c.st.num, size = Math.min(maxSize, maxW * 100 / tw(st, s, 100));
+    var g = c.ctx; g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180);
+    put(g, st, s, 0, CAP * size / 2, size, color || c.T.on, 'center'); g.restore();
+    return size;
+  }
+  // Centred words inside a ball: level, never tilted.
+  function ballWords(c, s, x, y, d, color, scale) {
+    var st = { fam: SANS, wt: 500, tr: -0.01 }, size = d * 0.112 * (scale || 1), lines = greedy(st, s, size, d * 0.7);
+    while ((lines.length > 3 || lines.some(function (l) { return tw(st, l, size) > d * 0.74; })) && size > d * 0.07) { size *= 0.92; lines = greedy(st, s, size, d * 0.7); }
+    var lh = 1.12, h = blockH(lines.length, size, lh), y0 = y - h / 2 + CAP * size;
+    lines.forEach(function (l, i) { put(c.ctx, st, l, x, y0 + i * lh * size, size, color, 'center'); });
+  }
+  // The rail ring: the crowd watching, many small balls on a circle. Dots never land on a corner label.
+  function ringDots(c, cx, cy, R, density) {
+    var r = c.rnd, s = R / 330, out = [], keep = plan(c).rects, pad = 14 * c.k;
+    var n = Math.round(150 * (density || 1));
+    for (var i = 0; i < n; i++) {
+      var a = r() * TAU, rr = R + gauss(r) * 16 * s, d = [5, 6, 7, 7, 8, 9, 10][Math.floor(r() * 7)] * s;
+      out.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a), d]);
+    }
+    for (var j = 0; j < 18 * (density || 1); j++) {
+      var a2 = r() * TAU, rr2 = R * (0.79 + r() * 0.12), d2 = [4, 5, 6][Math.floor(r() * 3)] * s;
+      out.push([cx + rr2 * Math.cos(a2), cy + rr2 * Math.sin(a2), d2]);
+    }
+    var g = c.ctx; g.fillStyle = c.T.ink; g.beginPath();
+    out.forEach(function (p) {
+      if (keep.some(function (q) { return circleHitsRect(p[0], p[1], p[2] + pad, q[0], q[1], q[2], q[3]); })) return;
+      g.moveTo(p[0] + p[2], p[1]); g.arc(p[0], p[1], p[2], 0, TAU);
+    });
+    g.fill();
+  }
+  function photoIn(c, x, y, r, ph) {
+    var g = c.ctx; g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
+    if (ph && ph.img) {
+      var src = ph.bw && ph.gray ? ph.gray : ph.img, iw = ph.img.naturalWidth || ph.img.width, ih = ph.img.naturalHeight || ph.img.height;
+      var s = Math.max(2 * r / iw, 2 * r / ih) * (ph.z || 1), dw = iw * s, dh = ih * s;
+      var ox = (dw - 2 * r) / 2 * clamp(ph.x || 0, -1, 1), oy = (dh - 2 * r) / 2 * clamp(ph.y || 0, -1, 1);
+      g.drawImage(src, x - dw / 2 - ox, y - dh / 2 - oy, dw, dh);
+    } else {
+      g.fillStyle = c.T.raised; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      var step = Math.max(12 * c.k, r / 14), dr = step * 0.14;
+      g.fillStyle = c.T.ink3; g.beginPath();
+      for (var yy = y - r + step / 2; yy < y + r; yy += step) for (var xx = x - r + step / 2; xx < x + r; xx += step) { g.moveTo(xx + dr, yy); g.arc(xx, yy, dr, 0, TAU); }
+      g.fill();
+    }
+    g.restore();
+    c.photoAt = { x: x, y: y, r: r };
+  }
+  function logo(c, kind, x, y, h, color) {
+    var vb = LOGO[kind].vb, s = h / vb[3], g = c.ctx;
+    g.save(); g.translate(x - vb[0] * s, y - vb[1] * s); g.scale(s, s); g.fillStyle = color;
+    logoPaths(kind).forEach(function (p) { g.fill(p); }); g.restore();
+    return vb[2] * s;
+  }
+
+  // Text that turns cue where it crosses a solid ball, like the nav on the landing page.
+  function clipSolids(c) {
+    var g = c.ctx; g.beginPath();
+    c.solids.forEach(function (d) { g.moveTo(d.x + d.r, d.y); g.arc(d.x, d.y, d.r, 0, TAU); });
+    g.clip();
+  }
+  function twoTone(c, st, s, x, y, size, align, base) {
+    put(c.ctx, st, s, x, y, size, base || c.T.ink, align);
+    if (!c.solids.length) return;
+    var g = c.ctx; g.save(); clipSolids(c); put(g, st, s, x, y, size, c.T.on, align); g.restore();
+  }
+  function logo2(c, kind, x, y, h) {
+    logo(c, kind, x, y, h, c.T.ink);
+    if (!c.solids.length) return;
+    var g = c.ctx; g.save(); clipSolids(c); logo(c, kind, x, y, h, c.T.on); g.restore();
+  }
+
+  // The four corners: lockup, date, mode, site. They fill themselves so every post stays on brand.
+  // plan() works out where they go (layouts keep clear of them); corners() draws them last.
+  function plan(c) {
+    if (c._plan) return c._plan;
+    var o = c.co || {}, f = c.f, k = c.k, W = c.W, H = c.H, p = c.pad, ms = c.metaSize, st = c.st.meta, items = [], rects = [];
+    function txt(s, x, y, size, align, sty, base) {
+      if (!s) return;
+      var w = tw(sty, s, size), x0 = align === 'right' ? x - w : x;
+      items.push({ s: s, x: x, y: y, size: size, align: align, st: sty, base: base });
+      rects.push([x0, y - CAP * size, x0 + w, y]);
+    }
+    if (!o.noLogo) {
+      var lw = LOGO.lockup.vb[2] * c.logoH / LOGO.lockup.vb[3];
+      items.push({ logo: true }); rects.push([p.l, p.t, p.l + lw, p.t + c.logoH]);
+    }
+    var ty = p.t + c.logoH / 2 + CAP * ms / 2;
+    var tr = o.trBl || o.noDate ? '' : String(f.date || '').toUpperCase();
+    txt(tr, W - p.r, ty, ms, 'right', st);
+    var bl = f.mode === 'practice' ? 'Practice' : f.mode === 'live' ? 'Live · unaudited' : (f.label || '');
+    if (o.trBl) bl = [String(f.date || ''), String(c.spec.site || '')].filter(Boolean).join('  ·  ');
+    if (!o.noMode) txt(bl.toUpperCase(), p.l, H - p.b, ms, 'left', st);
+    if (!o.trBl && !o.noSite) txt(String(c.spec.site || '').toUpperCase(), W - p.r, H - p.b, ms, 'right', st);
+    if (c.live && !o.noMode) txt('Unaudited. Only stake what you’d be fine losing.', p.l, H - p.b - CAP * ms - 30 * k, 21 * k, 'left', c.st.small, c.T.ink3);
+    return (c._plan = { items: items, rects: rects });
+  }
+  function corners(c) {
+    plan(c).items.forEach(function (it) {
+      if (it.logo) logo2(c, 'lockup', c.pad.l, c.pad.t, c.logoH);
+      else twoTone(c, it.st, it.s, it.x, it.y, it.size, it.align, it.base);
+    });
+  }
+
+  /* ---------- layouts ---------- */
+
+  // Where inside a ball a number reads best: the middle of the part you can see.
+  function seen(cx, cy, R, x0, y0, x1, y1) {
+    var sx = 0, sy = 0, n = 0, N = 40;
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      var x = cx - R + (i + 0.5) * 2 * R / N, y = cy - R + (j + 0.5) * 2 * R / N;
+      if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < R * R && x > x0 && x < x1 && y > y0 && y < y1) { sx += x; sy += y; n++; }
+    }
+    return n ? { x: sx / n, y: sy / n } : { x: cx, y: cy };
+  }
+
+  // A corner label sits wholly on a solid ball or wholly off it, never half and half.
+  function straddles(c, cx, cy, R) {
+    var m = 16 * c.k;
+    return plan(c).rects.some(function (q) {
+      if (!circleHitsRect(cx, cy, R + m, q[0] - m, q[1] - m, q[2] + m, q[3] + m)) return false;
+      return ![[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]].every(function (p) { var dx = p[0] - cx, dy = p[1] - cy; return dx * dx + dy * dy < (R - m) * (R - m); });
+    });
+  }
+
+  // Ball: one giant ball bleeding off a corner, holding a number. Or a photo, kept clear of the corners.
+  function layBall(c, o) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, alt = c.v % 2 === 1, p = c.pad;
+    var wide = fmt === 'wide';
+    var maxW = wide ? b.w * 0.5 : b.w * 0.94;
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: maxW, headMax: (wide ? 120 : 132) * k, headMin: 60 * k, headLines: 2, subW: wide ? 700 : 780 });
+    var yTop = alt ? b.y : b.b - tx.h;
+    if (wide) yTop = alt ? b.y : b.b - tx.h;
+    var g = (fmt === 'square' ? 44 : 56) * k, rx0 = b.x - g, rx1 = b.x + tx.w + g, ry0 = yTop - g, ry1 = yTop + tx.h + g;
+    var R, cx, cy;
+    if (o.photo) {
+      var top = p.t + c.logoH + 30 * k, bot = H - p.b - CAP * c.metaSize - 30 * k;
+      if (!wide) { if (alt) top = Math.max(top, ry1); else bot = Math.min(bot, ry0); }
+      R = Math.min((bot - top) / 2, wide ? H * 0.4 : W * 0.47);
+      cx = W - R * (wide ? 0.86 : 0.8); cy = wide ? (top + bot) / 2 : alt ? bot - R : top + R;
+      if (wide) while (R > 100 && cx - R < rx1) { R -= 4; cx = W - R * 0.86; }
+      photoIn(c, cx, cy, R, c.photo);
+    } else {
+      var P = alt ? { portrait: [0.86, 0.84, 0.43], square: [0.9, 0.9, 0.39], wide: [0.84, 0.8, 0.54] }[fmt]
+        : { portrait: [0.89, 0.205, 0.417], square: [0.9, 0.12, 0.4], wide: [0.83, 0.3, 0.54] }[fmt];
+      R = P[2] * (wide ? H : W); cx = P[0] * W; cy = P[1] * H;
+      while (R > W * 0.18 && circleHitsRect(cx, cy, R, rx0, ry0, rx1, ry1)) R -= 4;
+      if (straddles(c, cx, cy, R)) {
+        var R0 = R;
+        for (var gi = 0; gi < 50 && straddles(c, cx, cy, R) && !circleHitsRect(cx, cy, R + 4, rx0, ry0, rx1, ry1); gi++) R += 4;
+        if (straddles(c, cx, cy, R)) { R = R0; while (R > W * 0.18 && straddles(c, cx, cy, R)) R -= 4; }
+      }
+      solid(c, cx, cy, R);
+      var y0 = alt ? b.y : p.t + c.logoH + 24 * k, y1 = alt ? H - p.b - CAP * c.metaSize - 24 * k - (c.live ? 46 * k : 0) : H;
+      var x1 = W - p.r, at = seen(cx, cy, R * 0.94, 0, y0, x1, y1);
+      var s = String(f.number || '').trim(), st = c.st.num, rot = [-8, 7, -6, 9, -10, 5][c.v % 6];
+      var size = Math.min(0.62 * R, 0.8 * R * 100 / Math.max(1, tw(st, s, 100)));
+      for (var it = 0; it < 30; it++) {
+        var hw = tw(st, s, size) / 2 * 1.06, hh = CAP * size / 2 * 1.2, ok = true;
+        [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].forEach(function (q) {
+          var x = at.x + q[0], y = at.y + q[1];
+          if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > R * R * 0.86 || x > x1 || y < y0 || y > y1) ok = false;
+        });
+        if (ok) break; size *= 0.95;
+      }
+      ballNum(c, s, at.x, at.y, 1e9, size, rot);
+    }
+    tx.draw(b.x, yTop);
+    corners(c);
+  }
+
+  // Ring: a ring of small balls with the headline in the middle.
+  function layRing(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt;
+    var top = c.pad.t, bot = H - c.pad.b, cx = W / 2, cy = (top + bot) / 2, R;
+    if (fmt === 'portrait') R = 0.45 * W;
+    else if (fmt === 'square') R = 0.42 * W;
+    else R = 0.43 * H;
+    if (fmt === 'square' || fmt === 'wide') cy = H / 2;
+    R *= [1, 0.96, 1.03][c.v % 3];
+    ringDots(c, cx, cy, R, 1);
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: R * 1.2, align: 'center', headMax: 112 * k, headMin: 56 * k, headLines: 2, subW: R * 1.08 / k, subLines: 3, ss: 0.94 });
+    tx.draw(cx, cy - tx.h / 2 - 4 * k);
+    corners(c);
+  }
+
+  // Photo: a word whose first O holds a photo and second O is a solid ball with one short line.
+  function layWord(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var word = String(f.word || 'POOL').toUpperCase().replace(/\s+/g, '').slice(0, 9) || 'POOL';
+    var cs = chars(word), first = -1, second = -1;
+    cs.forEach(function (ch, i) { if (ch === 'O' || ch === '0') { if (first < 0) first = i; else if (second < 0) second = i; } });
+    if (first < 0) note(c, 'word', 'Use a word with an O, like POOL or SNOOKER. The O holds the photo.');
+    var st = { fam: SANS, wt: 700, tr: 0 }, D = 0.844, sb = 0.03, trk = -0.02;
+    var parts = cs.map(function (ch, i) { return (i === first || i === second) ? { o: i === first ? 'photo' : 'ball', w: D + 2 * sb } : { ch: ch, w: w100(st, ch) / 100 + trk }; });
+    var nat = parts.reduce(function (a, q) { return a + q.w; }, 0);
+    var availW = W - 2 * (fmt === 'wide' ? 0.07 : 0.046) * W;
+    var tx = stack(c, { head: f.headline, sub: f.sub, maxW: b.w * (fmt === 'wide' ? 0.7 : 0.94), headMax: 132 * k, headMin: 64 * k, headLines: 2 });
+    var kick = f.kicker ? stack(c, { kicker: f.kicker, maxW: b.w }) : null;
+    var areaTop = b.y + (kick ? kick.h + 48 * k : 0), areaBot = b.b - tx.h - 80 * k;
+    var fs = Math.min(availW / nat, (areaBot - areaTop) / D, (fmt === 'wide' ? 300 : 340) * k);
+    var used = nat * fs, extra = Math.min((availW - used) / Math.max(1, parts.length - 1), 0.06 * fs);
+    var x = W / 2 - (used + extra * (parts.length - 1)) / 2;
+    var yc = areaTop + (areaBot - areaTop) * 0.5;
+    parts.forEach(function (q) {
+      var pw = q.w * fs;
+      if (q.o === 'photo') photoIn(c, x + pw / 2, yc, D * fs / 2, c.photo);
+      else if (q.o === 'ball') { solid(c, x + pw / 2, yc, D * fs / 2); if (f.line) ballWords(c, f.line, x + pw / 2, yc, D * fs, T.on, 0.86); }
+      else put(c.ctx, st, q.ch, x, yc + CAP * fs / 2, fs, T.ink, 'left');
+      x += pw + extra;
+    });
+    if (kick) kick.draw(b.x, b.y);
+    tx.draw(b.x, b.b - tx.h);
+    corners(c);
+  }
+
+  // Rack: open balls with words, one solid ball for the point.
+  function layRack(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var all = String(f.items || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    var items = all.slice(0, 9);
+    if (all.length > 9) note(c, 'items', 'Nine at most. The rest are left off.');
+    var wide = fmt === 'wide';
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: wide ? b.w * 0.42 : b.w * 0.94, headMax: (fmt === 'square' ? 116 : 132) * k, headMin: 64 * k, headLines: wide ? 3 : 2, subW: 640 });
+    var ax = b.x, ay = b.y, aw = b.w, ah = b.h - tx.h - 72 * k;
+    if (wide) { ax = b.x + b.w * 0.47; aw = b.w * 0.53 + c.pad.r * 0.6; ah = b.h; }
+    var n = Math.max(1, items.length), best = null;
+    for (var cols = 2; cols <= 5; cols++) {
+      var p = aw / (cols - 0.1), rows = 0, cnt = 0;
+      while (cnt < n) { cnt += rows % 2 ? cols - 1 : cols; rows++; }
+      var hh = (rows - 1) * 0.87 * p + 0.9 * p;
+      if (hh > ah) p *= ah / hh;
+      if (!best || p > best.p + 1) best = { p: p, cols: cols, rows: rows };
+    }
+    var P = best.p, Dm = P * 0.9, cols2 = best.cols, slots = [];
+    var rackW = (cols2 - 1) * P + Dm, rackH = (best.rows - 1) * 0.87 * P + Dm;
+    var ox = wide ? ax : ax + (aw - rackW) / 2, oy = ay + (ah - rackH) * (wide ? 0.5 : 0.45);
+    for (var r = 0; r < best.rows; r++) {
+      var off = r % 2 ? P / 2 : 0;
+      for (var j = 0; j < cols2; j++) {
+        var x = ox + off + j * P, y = oy + r * 0.87 * P;
+        slots.push({ x: x + Dm / 2 + (c.rnd() - 0.5) * 0.06 * P, y: y + Dm / 2 + (c.rnd() - 0.5) * 0.06 * P, edge: x + Dm > ox + rackW + 1 });
+      }
+    }
+    var solidIx = clamp((parseInt(f.solid, 10) || 1) - 1, 0, n - 1), used = 0, lw = 3 * k;
+    slots.forEach(function (s) {
+      if (s.edge) { if (s.x - Dm / 2 < W && s.x + Dm / 2 > W - 2) hoop(c, s.x, s.y, Dm / 2, lw); return; }
+      if (used >= items.length) return;
+      var i = used++, txt = items[i];
+      if (i === solidIx) { solid(c, s.x, s.y, Dm / 2); ballWords(c, txt, s.x, s.y, Dm, T.on); }
+      else { hoop(c, s.x, s.y, Dm / 2, lw); ballWords(c, txt, s.x, s.y, Dm, T.ink); }
+    });
+    tx.draw(b.x, b.b - tx.h);
+    corners(c);
+  }
+
+  // Head to head: two balls on the rail, sized by their price. Solid for the first player, open for the second.
+  function layDuel(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var pa = clamp(parseInt(f.priceA, 10) || 50, 1, 99), pb = 100 - pa;
+    var wide = fmt === 'wide';
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: wide ? b.w * 0.44 : b.w * 0.94, headMax: 120 * k, headMin: 60 * k, headLines: wide ? 3 : 2, subW: wide ? 600 : 780 });
+    var nameS = 40 * k, nameGap = 44 * k;
+    var ax = b.x, aw = b.w, ay = b.y + tx.h + 80 * k, ab = b.b - CAP * nameS - nameGap;
+    if (wide) { ax = b.x + b.w * 0.5; aw = b.w * 0.5; ay = b.y; }
+    var big = Math.max(pa, pb), sa = Math.sqrt(pa / big), sb2 = Math.sqrt(pb / big);
+    var Rm = Math.min((ab - ay) / 2, aw * 0.94 / (sa + 2 * Math.sqrt(sa * sb2) + sb2), 400 * k);
+    var ra = Rm * sa, rb = Rm * sb2, dx = 2 * Math.sqrt(ra * rb), gw = ra + dx + rb;
+    var gx = ax + (aw - gw) / 2, base = ab;
+    var xa = gx + ra, xb = xa + dx;
+    rail(c, wide ? ax - 20 * k : b.x, b.r, base + 9 * k, 10 * k);
+    solid(c, xa, base - ra, ra);
+    hoop(c, xb, base - rb, rb, Math.max(4 * k, rb * 0.03));
+    ballNum(c, String(pa), xa, base - ra, ra * 1.1, ra * 0.72, -8, T.on);
+    ballNum(c, String(pb), xb, base - rb, rb * 1.1, rb * 0.72, 7, T.ink);
+    var ny = base + 9 * k + nameGap + CAP * nameS;
+    put(c.ctx, c.st.name, String(f.nameA || ''), xa, ny, nameS, T.ink, 'center');
+    put(c.ctx, c.st.name, String(f.nameB || ''), xb, ny, nameS, T.ink, 'center');
+    tx.draw(b.x, wide ? b.y + (b.h - tx.h) / 2 : b.y);
+    corners(c);
+  }
+
+  // Scoreline: a frame track per player. Solid balls for frames won, open balls for frames still to win.
+  function layScore(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var race = clamp(parseInt(f.race, 10) || 7, 1, 21);
+    var sa = clamp(parseInt(f.scoreA, 10) || 0, 0, race), sb = clamp(parseInt(f.scoreB, 10) || 0, 0, race);
+    var wide = fmt === 'wide';
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: b.w * (wide ? 0.42 : 0.94), headMax: 120 * k, headMin: 60 * k, headLines: wide ? 3 : 2, subW: wide ? 560 : 780 });
+    var nameS = 48 * k, gapNB = 28 * k, rowGap = 56 * k, gap = 0.22;
+    var ax = wide ? b.x + b.w * 0.5 : b.x, aw = wide ? b.w * 0.5 : b.w;
+    var areaTop = wide ? b.y : b.y + tx.h + 96 * k, areaH = b.b - areaTop;
+    var D = Math.min(aw / (race + (race - 1) * gap), (areaH - 2 * (CAP * nameS + gapNB) - rowGap) / 2, 120 * k);
+    var trackW = race * D + (race - 1) * gap * D;
+    var rowH = CAP * nameS + gapNB + D, total = rowH * 2 + rowGap;
+    var y0 = wide ? b.y + (b.h - total) / 2 : b.b - total;
+    [[f.nameA, sa], [f.nameB, sb]].forEach(function (row, i) {
+      var y = y0 + i * (rowH + rowGap), ny = y + CAP * nameS, nm = String(row[0] || '');
+      var right = Math.max(ax + trackW, ax + tw(c.st.name, nm, nameS) + 32 * k + tw(c.st.name, String(row[1]), nameS));
+      put(c.ctx, c.st.name, nm, ax, ny, nameS, T.ink, 'left');
+      put(c.ctx, c.st.name, String(row[1]), right, ny, nameS, T.ink, 'right');
+      var by = ny + gapNB + D / 2;
+      for (var j = 0; j < race; j++) {
+        var x = ax + D / 2 + j * D * (1 + gap);
+        if (j < row[1]) solid(c, x, by, D / 2); else hoop(c, x, by, D / 2, Math.max(3 * k, D * 0.035));
+      }
+    });
+    tx.draw(b.x, wide ? b.y + (b.h - tx.h) / 2 : b.y);
+    corners(c);
+  }
+
+  // Statement: a big headline with one picture under it: the pocket, the shot or the kiss.
+  function layStatement(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var wide = fmt === 'wide', v = c.v % 3;
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: wide ? b.w * 0.56 : b.w * 0.94, headMax: (wide ? 124 : fmt === 'square' ? 120 : 150) * k, headMin: 64 * k, headLines: 3, subW: wide ? 680 : 780, headH: b.h * 0.6 });
+    var ty = wide ? b.y + (b.h - tx.h) / 2 : b.y;
+    var ix = wide ? b.x + tx.w + 96 * k : b.x, iw = wide ? b.r - ix : b.w, iy = wide ? b.y : ty + tx.h + 96 * k, ih = wide ? b.h : b.b - iy;
+    var lw = 4 * k;
+    if (v === 0) {
+      // The pocket: a solid half circle bled off the bottom edge.
+      var R = wide ? Math.min(H * 0.6, (W - ix) * 0.7) : Math.min(W * 0.46, H - iy + 30 * k);
+      var px = wide ? W - R * 0.6 : W - Math.max(R * 0.86, W * 0.3), py = wide ? H : H + R * 0.04;
+      for (var it = 0; it < 300 && straddles(c, px, py, R); it++) { if (px < W + R * 0.1) px += 4; else R -= 4; }
+      solid(c, px, py, R);
+    } else if (v === 1) {
+      // The shot: a cue ball, a dotted line, the ball it calls.
+      var rb = Math.min(iw * 0.24, ih * 0.36), rc = rb * 0.42;
+      var bx = ix + iw - rb, by = iy + rb + 8 * k;
+      var cx2 = ix + rc + iw * 0.04, cy2 = iy + ih - rc - 4 * k;
+      var ang = Math.atan2(by - cy2, bx - cx2);
+      dots(c, [cx2 + Math.cos(ang) * (rc + 34 * k), cy2 + Math.sin(ang) * (rc + 34 * k), bx - Math.cos(ang) * (rb + 34 * k), by - Math.sin(ang) * (rb + 34 * k)], 5 * k, 26 * k);
+      hoop(c, cx2, cy2, rc, lw);
+      solid(c, bx, by, rb);
+    } else {
+      // The kiss: an open ball and a solid ball touching on the rail.
+      var r1 = Math.min(iw * 0.27, ih * 0.5, 300 * k), r2 = r1 * 0.72;
+      var base = iy + ih, ddx = 2 * Math.sqrt(r1 * r2);
+      var x2 = ix + iw - r1 - (wide ? 0 : iw * 0.04), x1 = x2 - ddx;
+      while (r1 > 40 * k && straddles(c, x2, base - r1, r1)) { r1 -= 4; r2 = r1 * 0.72; ddx = 2 * Math.sqrt(r1 * r2); x2 = ix + iw - r1 - (wide ? 0 : iw * 0.04); x1 = x2 - ddx; }
+      rail(c, wide ? ix : b.x, b.r, base + 5 * k, 10 * k);
+      hoop(c, x1, base - r2, r2, lw);
+      solid(c, x2, base - r1, r1);
+    }
+    tx.draw(b.x, ty);
+    corners(c);
+  }
+
+  // Milestone: the real number, big, with the count racked on the rail.
+  function layStat(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T;
+    var wide = fmt === 'wide', s = String(f.number || '').trim();
+    var nst = { fam: SANS, wt: 600, tr: -0.06 };
+    var kick = f.kicker ? stack(c, { kicker: f.kicker, maxW: b.w }) : null;
+    var lab = stack(c, { head: f.headline, sub: f.sub, maxW: wide ? b.w * 0.42 : b.w * 0.94, headMax: (wide ? 76 : 84) * k, headMin: 44 * k, headLines: 3, subW: 700 });
+    var n = parseInt(s.replace(/[^0-9]/g, ''), 10);
+    var count = (n >= 1 && n <= 15 && /^\D*\d+\D*$/.test(s)) ? n : 0;
+    var y = b.y;
+    if (kick) { kick.draw(b.x, y); y += kick.h + 56 * k; }
+    var nW = wide ? b.w * 0.5 : b.w * 0.96, ballsH = count ? 150 * k : 110 * k;
+    var nH = wide ? (b.b - y) * 0.9 : (b.b - y - lab.h - 72 * k - ballsH - 64 * k);
+    var nsz = Math.min(nH / CAP, (wide ? 420 : 480) * k, nW * 100 / Math.max(1, tw(nst, s, 100)));
+    var numTop = wide ? y + ((b.b - y) - CAP * nsz) / 2 : y;
+    put(c.ctx, nst, s, b.x - nsz * 0.02, numTop + CAP * nsz, nsz, T.ink, 'left');
+    var rx0 = wide ? b.x + b.w * 0.56 : b.x, rw = wide ? b.w * 0.44 : b.w, railY = b.b;
+    if (wide) lab.draw(rx0, b.y + (b.h - lab.h) / 2 - 60 * k);
+    else lab.draw(b.x, numTop + CAP * nsz + 72 * k);
+    rail(c, rx0, rx0 + rw, railY + 5 * k, 10 * k);
+    if (count) {
+      var D = Math.max(24 * k, Math.min(rw / Math.max(count, 5), (wide ? 130 : 150) * k));
+      for (var i = 0; i < count; i++) solid(c, rx0 + rw - D / 2 - i * D, railY - D / 2, D / 2);
+    } else {
+      var d2 = Math.min(rw * 0.12, 110 * k);
+      solid(c, rx0 + rw - d2 / 2, railY - d2 / 2, d2 / 2);
+    }
+    corners(c);
+  }
+
+  // Quote: a line from the rail, with who said it.
+  function layQuote(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f, fmt = c.fmt, T = c.T, wide = fmt === 'wide';
+    var q = String(f.quote || '').trim().replace(/^["“]+|["”]+$/g, '');
+    var D = 120 * k, nameS = 34 * k, roleS = 30 * k;
+    var maxW = wide ? b.w * 0.82 : b.w * 0.96;
+    var qa = fit(c.st.head, '“' + q + '”', { maxW: maxW, maxH: b.h - D - 140 * k, lines: 6, max: (wide ? 92 : fmt === 'square' ? 96 : 124) * k, min: 44 * k, lh: 1.02 });
+    if (qa.over) note(c, 'quote', 'Long quote. A short line hits harder.');
+    var qy = b.y + (wide || fmt === 'square' ? 0 : 24 * k);
+    var ay = b.b - D / 2;
+    // Second look: the quote and who said it sit together in the middle, with a rail line under them.
+    if (c.v % 2 === 1) {
+      var grp = qa.h + 72 * k + D;
+      qy = b.y + (b.h - grp) / 2; ay = qy + qa.h + 72 * k + D / 2;
+      rail(c, b.x, b.r, Math.min(b.b + 8 * k, ay + D / 2 + 64 * k), 10 * k);
+    }
+    var hang = tw(c.st.head, '“', qa.size);
+    qa.lines.forEach(function (l, i) { put(c.ctx, c.st.head, l, b.x - (i === 0 ? hang * 0.0 : 0), qy + CAP * qa.size + i * 1.02 * qa.size, qa.size, T.ink, 'left'); });
+    if (c.photo && c.photo.img) photoIn(c, b.x + D / 2, ay, D / 2, c.photo);
+    else { solid(c, b.x + D / 2, ay, D / 2); var ini = chars(String(f.name || '?').trim())[0] || '?'; put(c.ctx, c.st.name, ini.toUpperCase(), b.x + D / 2, ay + CAP * 48 * k / 2, 48 * k, T.on, 'center'); }
+    put(c.ctx, c.st.name, String(f.name || ''), b.x + D + 28 * k, ay - 6 * k, nameS, T.ink, 'left');
+    if (f.role) put(c.ctx, c.st.sub, String(f.role), b.x + D + 28 * k, ay + 6 * k + CAP * roleS + 8 * k, roleS, T.ink2, 'left');
+    corners(c);
+  }
+
+  // Picture for covers and headers: one of four, bled off the right edge, kept clear of the words.
+  function sidePicture(c, x0, v, top, bot) {
+    var W = c.W, H = c.H, k = c.k, lw = 4 * k, aw = W - x0, mid = (top + bot) / 2;
+    if (v === 0) { var R = Math.min(H * 0.56, aw * 0.62); ringDots(c, Math.max(x0 + R + 20 * k, W - R * 0.6), H / 2, R, 1); }
+    else if (v === 1) { var R2 = Math.min(H * 0.62, aw / 1.45); solid(c, W - R2 * 0.45, H * 0.56, R2); }
+    else if (v === 2) {
+      var r1 = Math.min((bot - top) * 0.5, aw * 0.3), r2 = r1 * 0.72, base = bot, ddx = 2 * Math.sqrt(r1 * r2), xr = W - c.pad.r - r1;
+      rail(c, Math.max(x0, xr - ddx - r2 - 80 * k), W + 20, base + 5 * k, 10 * k);
+      hoop(c, xr - ddx, base - r2, r2, lw); solid(c, xr, base - r1, r1);
+    } else {
+      var rb = Math.min((bot - top) * 0.3, aw * 0.2), bx = W - c.pad.r - rb, by = top + rb, rc = rb * 0.42, cx2 = x0 + rc + 20 * k, cy2 = bot - rc;
+      var ang = Math.atan2(by - cy2, bx - cx2);
+      dots(c, [cx2 + Math.cos(ang) * (rc + 30 * k), cy2 + Math.sin(ang) * (rc + 30 * k), bx - Math.cos(ang) * (rb + 30 * k), by - Math.sin(ang) * (rb + 30 * k)], 5 * k, 26 * k);
+      hoop(c, cx2, cy2, rc, lw); solid(c, bx, by, rb);
+    }
+  }
+
+  // Article cover: the title on the left, one picture bled off the right.
+  function layArticle(c) {
+    var W = c.W, H = c.H, k = c.k, b = c.box, f = c.f;
+    c.co = { trBl: true };
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: W * 0.5, headMax: (c.fmt === 'wide' ? 112 : 92) * k, headMin: 48 * k, headLines: 3, subW: 640, ss: 0.9 });
+    tx.draw(b.x, b.y + (b.h - tx.h) / 2);
+    sidePicture(c, Math.max(W * 0.58, b.x + tx.w + 96 * k), c.v % 4, b.y, b.b);
+    corners(c);
+  }
+
+  // X header: the line on the left, clear of the profile picture; a picture on the right.
+  function layHeader(c) {
+    var W = c.W, H = c.H, k = c.k, f = c.f;
+    var site = c.spec.site;
+    c.co = { noLogo: true, noDate: true, noMode: true, noSite: true };
+    var tx = stack(c, { head: f.headline, sub: f.sub, meta: site, maxW: W * 0.5, headMax: 112 * k, headMin: 56 * k, headLines: 2, subW: 680, ss: 0.92 });
+    var x = W * 0.07, y = Math.max(c.pad.t, Math.min(H * 0.45 - tx.h / 2, H * 0.62 - tx.h));
+    tx.draw(x, y);
+    sidePicture(c, Math.max(W * 0.6, x + tx.w + 96 * k), [0, 2, 1][c.v % 3], c.pad.t, H - c.pad.b);
+  }
+
+  function layAvatar(c) {
+    var W = c.W, H = c.H, vb = LOGO.mark.vb, w = W * 0.46, h = w * vb[3] / vb[2];
+    logo(c, 'mark', (W - w) / 2, (H - h) / 2 + h * 0.02, h, c.T.ink);
+  }
+
+  /* ---------- templates ---------- */
+  function today() {
+    var d = new Date(), D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return D[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()];
+  }
+  var F = {
+    kicker: { key: 'kicker', label: 'Small line on top', type: 'text', max: 48 },
+    headline: { key: 'headline', label: 'Headline', type: 'area', rows: 2, max: 60, hint: 'Two lines at most. Press Enter to choose where it breaks.' },
+    sub: { key: 'sub', label: 'Line under it', type: 'area', rows: 2, max: 110 },
+    number: { key: 'number', label: 'Number in the ball', type: 'text', max: 6, hint: 'A price, a score or a count. Never a made-up number.' },
+    mode: { key: 'mode', label: 'Mode', type: 'mode', hint: 'Every post about a rail says Practice or Live.' },
+    date: { key: 'date', label: 'Top-right corner', type: 'text', max: 18, hint: 'The date, or an issue number like No. 01.' },
+    label: { key: 'label', label: 'Bottom-left label', type: 'text', max: 20, showIf: 'none' }
+  };
+  function fl() { return Array.prototype.slice.call(arguments).map(function (x) { return typeof x === 'string' ? F[x] : x; }); }
+
+  var TEMPLATES = [
+    { id: 'opening', group: 'Match day', name: 'Rail opening', desc: 'The opening price, before the break.', formats: POST, draw: function (c) { layBall(c, {}); },
+      fields: fl('kicker', 'headline', 'number', 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Blackball · Race to 7', headline: 'Ade vs Tunde', number: '62', sub: 'Rail opens at 7pm. Back a side before the break.', mode: 'practice' }, variants: 2 },
+    { id: 'duel', group: 'Match day', name: 'Head to head', desc: 'Two players, sized by their price.', formats: POST, draw: layDuel,
+      fields: fl('kicker', 'headline', { key: 'nameA', label: 'Player one (solid ball)', type: 'text', max: 14, half: true }, { key: 'priceA', label: 'Their price, in cents', type: 'num', min: 1, max: 99, half: true, hint: 'The other player gets the rest of the dollar.' }, { key: 'nameB', label: 'Player two (open ball)', type: 'text', max: 14 }, 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Snooker · Best of 19', headline: 'Sheffield final', nameA: 'Mara', priceA: '58', nameB: 'Joe', sub: 'Opening prices. They move as people back a side.', mode: 'practice' }, variants: 1 },
+    { id: 'live', group: 'Match day', name: 'Live moment', desc: 'Hill-hill, a comeback, the last frame.', formats: POST, draw: layRing,
+      fields: fl('kicker', 'headline', 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Frame 12', headline: 'Hill-hill.', sub: '6–6. The last frame decides the rail.', mode: 'live' }, variants: 3 },
+    { id: 'score', group: 'Match day', name: 'Scoreline', desc: 'Frames won, frame by frame.', formats: POST, draw: layScore,
+      fields: fl('kicker', 'headline', 'sub', { key: 'nameA', label: 'Player one', type: 'text', max: 14, half: true }, { key: 'scoreA', label: 'Frames won', type: 'num', min: 0, max: 21, half: true }, { key: 'nameB', label: 'Player two', type: 'text', max: 14, half: true }, { key: 'scoreB', label: 'Frames won', type: 'num', min: 0, max: 21, half: true }, { key: 'race', label: 'Race to', type: 'num', min: 1, max: 21, hint: 'Snooker best of 19 is a race to 10.' }, 'mode', 'date', 'label'),
+      d: { kicker: 'Blackball · Race to 7', headline: 'Ade is on the hill.', nameA: 'Ade', scoreA: '6', nameB: 'Tunde', scoreB: '4', race: '7', sub: 'Tunde needs three in a row to take it.', mode: 'practice' }, variants: 1 },
+    { id: 'result', group: 'Match day', name: 'Result', desc: 'The final score, once the rail settles.', formats: POST, draw: function (c) { layBall(c, {}); },
+      fields: fl('kicker', 'headline', Object.assign({}, F.number, { label: 'Final score', hint: 'Use an en dash: 7–4.' }), 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Blackball · Race to 7', headline: 'Ade ran out.', number: '7–4', sub: 'Rail settled by Chidi, hall referee.', mode: 'practice' }, variants: 2 },
+    { id: 'night', group: 'Match day', name: 'Match night', desc: 'A hall photo inside the word.', formats: POST, draw: layWord, photo: true,
+      fields: fl({ key: 'word', label: 'Big word', type: 'text', max: 9, hint: 'One word with two Os: POOL, SNOOKER. The first O holds the photo.' }, { key: 'photo', label: 'Photo in the O', type: 'photo' }, { key: 'line', label: 'Line in the second O', type: 'text', max: 36 }, 'kicker', 'headline', 'mode', 'date', 'label'),
+      d: { word: 'POOL', line: 'Final tonight. Rail opens 7pm.', headline: 'Call your shot.', kicker: '', mode: 'practice' }, variants: 1 },
+    { id: 'player', group: 'Feed', name: 'Player spotlight', desc: 'A player or a hall, in the big ball.', formats: POST, draw: function (c) { layBall(c, { photo: true }); }, photo: true,
+      fields: fl({ key: 'photo', label: 'Photo in the ball', type: 'photo' }, 'kicker', 'headline', 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Player to watch', headline: 'Mara Santos', sub: '9-ball, Manila. Ran out the last two racks to win 9–4.', mode: 'none', label: 'Players' }, variants: 2 },
+    { id: 'statement', group: 'Feed', name: 'Announcement', desc: 'News in one big line.', formats: POST, draw: layStatement,
+      fields: fl('kicker', Object.assign({}, F.headline, { hint: 'Three lines at most.' }), 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Practice Mode', headline: 'Chalk up. Practice is open.', sub: 'Free to play. Nothing here is real money.', mode: 'practice' }, variants: 3 },
+    { id: 'stat', group: 'Feed', name: 'Milestone', desc: 'Build in public: the real number.', formats: POST, draw: layStat,
+      fields: fl('kicker', Object.assign({}, F.number, { label: 'The number', max: 8, hint: 'The real number, even a small one. Up to 15 shows as balls on the rail.' }), Object.assign({}, F.headline, { label: 'What it counts' }), 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Build in public · Week 3', number: '3', headline: 'rails settled on devnet today.', sub: '', mode: 'practice' }, variants: 1 },
+    { id: 'list', group: 'Feed', name: 'Rack list', desc: 'A glossary, a fixture list, a few tips.', formats: POST, draw: layRack,
+      fields: fl('headline', { key: 'items', label: 'One per line', type: 'area', rows: 6, max: 300, hint: 'Up to nine. Short ones fit best.' }, { key: 'solid', label: 'Which one is the solid ball?', type: 'pick' }, 'sub', 'mode', 'date', 'label'),
+      d: { headline: 'Words from the rail', items: 'Call your shot\nBack the break\nOn the hill\nHill-hill\nEvery frame has a price\nRun out\nBall in hand\nChalk up', solid: '5', sub: '', mode: 'none', label: 'Glossary', date: 'No. 01' }, variants: 3 },
+    { id: 'quote', group: 'Feed', name: 'Quote', desc: 'A line from the rail, with who said it.', formats: POST, draw: layQuote, photo: 'optional',
+      fields: fl({ key: 'quote', label: 'Quote', type: 'area', rows: 3, max: 160 }, { key: 'name', label: 'Who said it', type: 'text', max: 24, half: true }, { key: 'role', label: 'Who they are', type: 'text', max: 36, half: true }, { key: 'photo', label: 'Their photo (optional)', type: 'photo' }, 'mode', 'date', 'label'),
+      d: { quote: 'Ade took four frames in a row. The whole hall went quiet.', name: 'Chidi', role: 'Hall referee, Lagos', mode: 'none', label: 'From the rail' }, variants: 2 },
+    { id: 'article', group: 'Your X profile', name: 'Article cover', desc: 'The cover image for an X Article.', formats: ['article', 'wide'], draw: layArticle,
+      fields: fl('kicker', Object.assign({}, F.headline, { label: 'Title', hint: 'Three lines at most.' }), 'sub', 'date', { key: 'label', label: 'Bottom-left label', type: 'text', max: 20 }),
+      d: { kicker: 'Build in public · No. 03', headline: 'How a rail settles on Solana', sub: '', label: '' }, variants: 4 },
+    { id: 'header', group: 'Your X profile', name: 'X header', desc: 'Your profile banner. Kept clear of your profile picture.', formats: ['header'], draw: layHeader,
+      fields: fl(Object.assign({}, F.headline, { label: 'Line' }), Object.assign({}, F.sub, { label: 'Line under it' })),
+      d: { headline: 'Call your shot.', sub: 'Live markets on pool and snooker. Settled on Solana.' }, variants: 3 },
+    { id: 'avatar', group: 'Your X profile', name: 'Profile picture', desc: 'The mark, sized for a round crop.', formats: ['avatar'], draw: layAvatar, fields: [], d: {}, variants: 1 }
+  ];
+
+  function draw(ctx, spec, scale) {
+    var t = TEMPLATES.filter(function (x) { return x.id === spec.template; })[0] || TEMPLATES[0];
+    if (t.formats.indexOf(spec.format) < 0) spec.format = t.formats[0];
+    var f = Object.assign({}, t.d, spec.f || {});
+    if (!f.date && f.date !== '') f.date = today();
+    var c = Ctx(ctx, Object.assign({}, spec, { f: f }));
+    c.v = (spec.seed | 0) % (t.variants || 1);
+    c.hits = [];
+    var sc = scale || 1;
+    ctx.save();
+    ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    ctx.fillStyle = c.T.bg; ctx.fillRect(0, 0, c.W, c.H);
+    t.draw(c);
+    ctx.restore();
+    return { notes: c.notes, photoAt: c.photoAt || null, hits: c.hits, w: c.W, h: c.H };
+  }
+
+  window.Chalk = { FORMATS: FORMATS, TEMPLATES: TEMPLATES, THEMES: THEMES, draw: draw, today: today };
+  // The pieces other modules (tournaments, motion) build with.
+  window.Chalk._ = {
+    SANS: SANS, MONO: MONO, CAP: CAP, TAU: TAU, LOGO: LOGO, F: F, fl: fl, POST: POST,
+    w100: w100, chars: chars, tw: tw, put: put, words: words, greedy: greedy, balanced: balanced, wrap: wrap, blockH: blockH, fit: fit,
+    rng: rng, gauss: gauss, clamp: clamp, circleHitsRect: circleHitsRect, note: note, stack: stack,
+    disc: disc, hoop: hoop, solid: solid, rail: rail, dots: dots, ballNum: ballNum, ballWords: ballWords, ringDots: ringDots,
+    photoIn: photoIn, logo: logo, twoTone: twoTone, plan: plan, corners: corners, seen: seen, straddles: straddles,
+    layBall: layBall, layWord: layWord
+  };
+})();
+
+/* Chalkboard tournaments and explainers, as X posts: the event, the bracket, the order of play,
+   the field, and how a rail works. Same rules as every post: four corners, one headline,
+   everything a ball, a ring or a line. */
+(function () {
+  'use strict';
+  var C = window.Chalk, _ = C._;
+  var SANS = _.SANS, MONO = _.MONO, CAP = _.CAP, TAU = _.TAU;
+  var put = _.put, tw = _.tw, stack = _.stack, wrap = _.wrap, blockH = _.blockH, clamp = _.clamp;
+  var disc = _.disc, hoop = _.hoop, solid = _.solid, rail = _.rail, dots = _.dots, ballNum = _.ballNum, ballWords = _.ballWords;
+  var note = _.note, corners = _.corners;
+
+  /* ---------- the six kit drawings, in the kit's 800 x 800 space ---------- */
+  function dotRing(c, x, y, r, lw, gap) {
+    var g = c.ctx; g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU);
+    g.setLineDash([0.001, gap]); g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = c.T.ink; g.stroke(); g.restore();
+  }
+  function ring(c, x, y, r, lw) { var g = c.ctx; g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = lw; g.strokeStyle = c.T.ink; g.stroke(); }
+  // A number in a ball, sized the way the kit sets it: about 0.84 of the radius.
+  function num(c, s, x, y, r, rot, color) { ballNum(c, s, x, y, r * 1.3, r * 0.84, rot, color); }
+  var RACK = [[150, 130, '9', -20], [330, 120, '14', 15], [520, 150, '3', -35], [235, 300, '11', 25], [425, 315, '6', -8], [620, 330, '1', 30],
+    [140, 480, '13', -12], [330, 500, '7', 40, 1], [520, 505, '15', -25], [240, 670, '2', 18], [430, 690, '10', -30], [640, 690, '4', 12]];
+  var ILL = {
+    // The pick: a rack of open balls with one solid.
+    rack: { box: [48, 28, 734, 782], draw: function (c, m) {
+      RACK.forEach(function (b) {
+        var x = m.x(b[0]), y = m.y(b[1]);
+        if (b[4]) { solid(c, x, y, m.s * 92); num(c, b[2], x, y, m.s * 92, b[3], c.T.on); }
+        else { ring(c, x, y, m.s * 90, m.s * 4); num(c, b[2], x, y, m.s * 90, b[3], c.T.ink); }
+      });
+    } },
+    // Call your shot: the cue ball, a dotted path off the rail, the eight into the pocket.
+    shot: { box: [0, 96, 800, 800], draw: function (c, m) {
+      var g = c.ctx, s = m.s;
+      rail(c, m.x(0), m.x(800), m.y(101), s * 10);
+      g.save(); g.beginPath(); g.rect(m.x(0), m.y(0), 800 * s, 800 * s); g.clip(); disc(c, m.x(800), m.y(800), s * 150); g.restore();
+      ring(c, m.x(170), m.y(580), s * 80.5, s * 11);
+      dots(c, [m.x(208), m.y(502), m.x(410), m.y(112), m.x(520), m.y(402)], s * 4.5, s * 23);
+      solid(c, m.x(560), m.y(480), s * 86);
+      disc(c, m.x(560), m.y(480), s * 36.1, c.T.on);
+      num(c, '8', m.x(560), m.y(480), s * 36.1 * 1.25, -14, c.T.ink);
+      dots(c, [m.x(626), m.y(536), m.x(676), m.y(620)], s * 4.5, s * 23);
+    } },
+    // Head to head: two balls sized by chance, kissing on the rail.
+    duel: { box: [40, 340, 760, 672], draw: function (c, m) {
+      var s = m.s;
+      rail(c, m.x(40), m.x(760), m.y(665), s * 10);
+      solid(c, m.x(243.6), m.y(502.5), s * 157.5); num(c, '62', m.x(243.6), m.y(502.5), s * 157.5, -6, c.T.on);
+      ring(c, m.x(522.2), m.y(536.7), s * (118.3 - 5), s * 10); num(c, '38', m.x(522.2), m.y(536.7), s * 118.3, 10, c.T.ink);
+    } },
+    // Frame by frame: two races of seven, 5–4.
+    frames: { box: [64, 92, 736, 348], draw: function (c, m) {
+      var s = m.s;
+      [[140, 5], [300, 4]].forEach(function (row) {
+        for (var i = 0; i < 7; i++) {
+          var x = m.x(112 + 96 * i), y = m.y(row[0]);
+          if (i < row[1]) solid(c, x, y, s * 40); else dotRing(c, x, y, s * 38, s * 4, s * 12);
+        }
+      });
+    } },
+    // The rail: a ring of watchers around two kissing balls.
+    rail: { box: [40, 40, 760, 760], draw: function (c, m) {
+      var s = m.s, r = _.rng(4242), g = c.ctx;
+      g.fillStyle = c.T.ink; g.beginPath();
+      for (var i = 0; i < 168; i++) {
+        var a = r() * TAU, rr = 330 + _.gauss(r) * 14, d = [5, 5, 6, 6, 7, 8, 9][Math.floor(r() * 7)];
+        var x = m.x(400 + rr * Math.cos(a)), y = m.y(400 + rr * Math.sin(a));
+        g.moveTo(x + d * s, y); g.arc(x, y, d * s, 0, TAU);
+      }
+      g.fill();
+      solid(c, m.x(338), m.y(428), s * 92); num(c, '5', m.x(338), m.y(428), s * 92, -10, c.T.on);
+      ring(c, m.x(493.3), m.y(358.9), s * 70, s * 8); num(c, '4', m.x(493.3), m.y(358.9), s * 74, 12, c.T.ink);
+    } },
+    // Settled: the ball dropped in the pocket ring.
+    settled: { box: [52, 82, 698, 698], draw: function (c, m) {
+      var s = m.s;
+      ring(c, m.x(430), m.y(430), s * 256, s * 12);
+      dots(c, [m.x(60), m.y(90), m.x(150), m.y(175), m.x(250), m.y(262), m.x(330), m.y(338)], s * 4, s * 23);
+      solid(c, m.x(430), m.y(430), s * 150);
+      disc(c, m.x(430), m.y(430), s * 63, c.T.on);
+      num(c, '1', m.x(430), m.y(430), s * 63 * 1.3, -18, c.T.ink);
+    } }
+  };
+  // Fit a drawing into a box, centred. align 'left' keeps it to the left edge.
+  function ill(c, name, x, y, w, h, align) {
+    var d = ILL[name], bx = d.box, bw = bx[2] - bx[0], bh = bx[3] - bx[1], s = Math.min(w / bw, h / bh);
+    var ox = align === 'left' ? x : x + (w - bw * s) / 2, oy = y + (h - bh * s) / 2;
+    d.draw(c, { s: s, x: function (v) { return ox + (v - bx[0]) * s; }, y: function (v) { return oy + (v - bx[1]) * s; } });
+    return { w: bw * s, h: bh * s };
+  }
+
+  /* ---------- the facts: a rail line, then when, where, entry, prize ---------- */
+  // list: [[label, value], ...]. A fact with no label spans the width as one line.
+  // o.w: the share of the width to use (wide layouts keep the right half for the ball).
+  function facts(c, list, o) {
+    o = o || {};
+    var k = c.k, T = c.T, b = c.box, st = c.st, wide = c.fmt === 'wide';
+    list = list.filter(function (f) { return f[1] && String(f[1]).trim(); });
+    if (!list.length) return { draw: function () {} };
+    var fw = b.w * (o.w || 1), gapX = 40 * k;
+    var cols = list.some(function (f) { return !f[0]; }) ? 1 : Math.min(list.length, wide && !o.w ? 4 : 2);
+    var colW = (fw - (cols - 1) * gapX) / cols;
+    var labS = 20 * k, valS = 36 * k, gapLV = 14 * k, rowGap = 30 * k;
+    var items = list.map(function (f) {
+      var vs = f[0] ? valS : 32 * k, vst = f[0] ? st.name : { fam: SANS, wt: 500, tr: -0.01 };
+      var ls = wrap(vst, String(f[1]), vs, colW);
+      if (ls.length > 2) { vs *= 0.86; ls = wrap(vst, String(f[1]), vs, colW).slice(0, 3); }
+      var h = (f[0] ? CAP * labS + gapLV : 0) + blockH(ls.length, vs, 1.18);
+      return { label: String(f[0] || '').toUpperCase(), lines: ls, vs: vs, vst: vst, h: h };
+    });
+    var rows = [];
+    for (var i = 0; i < items.length; i += cols) rows.push(items.slice(i, i + cols));
+    var H = rows.reduce(function (a, r, ri) { return a + Math.max.apply(null, r.map(function (it) { return it.h; })) + (ri ? rowGap : 0); }, 0);
+    // Leave room for the bottom corners under the facts.
+    var top = b.b - H - CAP * c.metaSize - 36 * k, railY = top - 36 * k;
+    b.b = railY - 48 * k; b.h = b.b - b.y;
+    return {
+      draw: function () {
+        rail(c, b.x, b.x + fw, railY, 6 * k);
+        var y = top;
+        rows.forEach(function (r) {
+          var rh = 0;
+          r.forEach(function (it, j) {
+            var x = b.x + j * (colW + gapX), yy = y;
+            if (it.label) { put(c.ctx, st.meta, it.label, x, yy + CAP * labS, labS, T.ink2, 'left'); yy += CAP * labS + gapLV; }
+            it.lines.forEach(function (l, li) { put(c.ctx, it.vst, l, x, yy + CAP * it.vs + li * 1.18 * it.vs, it.vs, T.ink, 'left'); });
+            rh = Math.max(rh, it.h);
+          });
+          y += rh + rowGap;
+        });
+      }
+    };
+  }
+
+  /* ---------- the tournament: the ball holds the day, the facts sit under the name ---------- */
+  function layEvent(c) {
+    var f = c.f, ft = facts(c, [['When', f.when], ['Where', f.where], ['Entry', f.entry], ['Prize', f.prize]], { w: c.fmt === 'wide' ? 0.5 : 0 });
+    c.v = 0; _.layBall(c, {}); ft.draw();
+  }
+
+  /* ---------- how a rail works: three steps, each under its drawing ---------- */
+  function layHow(c) {
+    var f = c.f, k = c.k, T = c.T, st = c.st, fmt = c.fmt, b = c.box, wd = fmt === 'wide', B0 = b.b;
+    // Wide is short, so it splits: the name and the bottom line on the left, the steps down the right.
+    var ft = facts(c, [['', f.note]], wd ? { w: 0.34 } : null);
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, maxW: wd ? b.w * 0.34 : b.w, headMax: (wd ? 92 : 104) * k, headMin: 56 * k, headLines: wd ? 3 : 1 });
+    tx.draw(b.x, b.y);
+    var steps = [['duel', 'Before the break', f.s1t, f.s1], ['frames', 'While the balls roll', f.s2t, f.s2], ['settled', 'After the last ball', f.s3t, f.s3]];
+    if (fmt === 'portrait' || wd) {
+      // Rows: the drawing on the left, the words on the right.
+      var x0 = wd ? b.x + b.w * 0.4 : b.x, top = wd ? b.y : b.y + tx.h + 56 * k, bot = wd ? B0 : b.b;
+      var rowH = (bot - top) / 3, illW = (b.r - x0) * 0.3, tx0 = x0 + illW + 48 * k, tW = b.r - tx0;
+      var kS = 21 * k, hS = 40 * k, bS = 25 * k;
+      steps.forEach(function (s, i) {
+        var y = top + i * rowH, hl = wrap(st.head, String(s[2] || ''), hS, tW).slice(0, 2), bl = wrap(st.sub, String(s[3] || ''), bS, tW).slice(0, 3);
+        var th = CAP * kS + 18 * k + blockH(hl.length, hS, 1) + 16 * k + blockH(bl.length, bS, 1.3), ty = y + (rowH - th) / 2;
+        ill(c, s[0], x0, y + 12 * k, illW, rowH - 24 * k, 'left');
+        put(c.ctx, st.kicker, s[1], tx0, ty + CAP * kS, kS, T.ink2, 'left'); ty += CAP * kS + 18 * k;
+        hl.forEach(function (l, j) { put(c.ctx, st.head, l, tx0, ty + CAP * hS + j * hS, hS, T.ink, 'left'); });
+        ty += blockH(hl.length, hS, 1) + 16 * k;
+        bl.forEach(function (l, j) { put(c.ctx, st.sub, l, tx0, ty + CAP * bS + j * 1.3 * bS, bS, T.ink2, 'left'); });
+      });
+    } else {
+      // Square: three steps side by side.
+      var top2 = b.y + tx.h + 56 * k, bot2 = b.b, gap = 44 * k, colW = (b.w - 2 * gap) / 3, kS2 = 20 * k, hS2 = 38 * k, bS2 = 24 * k;
+      var txt = steps.map(function (s) { return { h: wrap(st.head, String(s[2] || ''), hS2, colW).slice(0, 3), b: wrap(st.sub, String(s[3] || ''), bS2, colW).slice(0, 4) }; });
+      var hl2 = Math.max.apply(null, txt.map(function (t) { return t.h.length; })), bl2 = Math.max.apply(null, txt.map(function (t) { return t.b.length; }));
+      var textH = CAP * kS2 + 18 * k + blockH(hl2, hS2, 1) + 16 * k + blockH(bl2, bS2, 1.3);
+      var dh = Math.min(bot2 - top2 - textH - 40 * k, colW * 0.8);
+      var y0 = top2 + Math.max(0, (bot2 - top2 - (dh + 40 * k + textH)) * 0.4);
+      steps.forEach(function (s, i) {
+        var x = b.x + i * (colW + gap), y = y0;
+        ill(c, s[0], x, y, colW, dh, 'left');
+        y += dh + 40 * k;
+        put(c.ctx, st.kicker, s[1], x, y + CAP * kS2, kS2, T.ink2, 'left'); y += CAP * kS2 + 18 * k;
+        txt[i].h.forEach(function (l, j) { put(c.ctx, st.head, l, x, y + CAP * hS2 + j * hS2, hS2, T.ink, 'left'); });
+        y += blockH(hl2, hS2, 1) + 16 * k;
+        txt[i].b.forEach(function (l, j) { put(c.ctx, st.sub, l, x, y + CAP * bS2 + j * 1.3 * bS2, bS2, T.ink2, 'left'); });
+      });
+    }
+    corners(c); ft.draw();
+  }
+
+  /* ---------- tournaments ---------- */
+  function lines(s, max) { return String(s || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, max); }
+
+  // The draw: players in draw order, byes at the top, results tapped in the preview.
+  function model(f) {
+    var names = lines(f.players, 16), n = Math.max(2, names.length), N = n <= 4 ? 4 : n <= 8 ? 8 : 16, G = Math.round(Math.log(N) / Math.LN2);
+    var byes = N - names.length, slots = [], pi = 0;
+    for (var m = 0; m < N / 2; m++) {
+      slots.push(pi < names.length ? pi++ : -2);
+      slots.push(m < byes ? -2 : pi < names.length ? pi++ : -2);
+    }
+    var w = String(f.wins || ''), rounds = [slots], res = [], idx = 0;
+    for (var g = 0; g < G; g++) {
+      var cur = rounds[g], next = [], rr = [];
+      for (var mm = 0; mm < cur.length / 2; mm++, idx++) {
+        var a = cur[2 * mm], b = cur[2 * mm + 1], ch = w.charAt(idx), win = ch === '0' ? 0 : ch === '1' ? 1 : -1, auto = false;
+        if (a === -2 && b === -2) { win = -1; next.push(-2); rr.push({ w: -1, auto: true }); continue; }
+        if (b === -2 && a >= 0) { win = 0; auto = true; }
+        else if (a === -2 && b >= 0) { win = 1; auto = true; }
+        else if (a < 0 || b < 0) win = -1;
+        rr.push({ w: win, auto: auto });
+        next.push(win === 0 ? a : win === 1 ? b : -1);
+      }
+      res.push(rr); rounds.push(next);
+    }
+    return { names: names, N: N, G: G, rounds: rounds, res: res, champ: rounds[G][0] };
+  }
+  function tapBracket(f, hit) {
+    var M = model(f), g = hit.g, p = hit.p, m = Math.floor(p / 2), s = p % 2;
+    if (g >= M.G || M.rounds[g][p] < 0 || M.res[g][m].auto) return null;
+    var off = function (h) { var o = 0; for (var i = 0; i < h; i++) o += M.N / Math.pow(2, i + 1); return o; };
+    var w = String(f.wins || '').split(''); while (w.length < M.N - 1) w.push('-');
+    var i0 = off(g) + m;
+    w[i0] = M.res[g][m].w === s ? '-' : String(s);
+    for (var h = g + 1, mm = m; h < M.G; h++) { mm = Math.floor(mm / 2); w[off(h) + mm] = '-'; }
+    return { wins: w.join('') };
+  }
+  function layBracket(c) {
+    var f = c.f, k = c.k, T = c.T, W = c.W, fmt = c.fmt, st = c.st;
+    var b = c.box, M = model(f);
+    var wideB = fmt === 'wide', centerW = wideB ? b.w * 0.3 : clamp(b.w * 0.25, 160 * k, 300 * k);
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: wideB ? centerW : b.w * 0.92, align: 'center', headMax: (wideB ? 80 : 112) * k, headMin: (wideB ? 44 : 56) * k, headLines: 2, subW: wideB ? 440 : 760, ss: wideB ? 0.8 : 1, subLines: 2 });
+    tx.draw(W / 2, b.y);
+    var top = wideB ? b.y : b.y + tx.h + (fmt === 'square' ? 40 : 72) * k, bot = b.b, half = M.N / 2, L = M.G - 1;
+    var rowH = (bot - top) / half, yc = (top + bot) / 2;
+    var sideW = (b.w - centerW) / 2 - 24 * k;
+    var nameW = sideW * [0, 0.66, 0.54, 0.46][L], colW = (sideW - nameW) / L;
+    var rn = clamp(rowH * 0.085, 8 * k, 15 * k), thin = 3.5 * k, thick = 8 * k;
+    var nameS = clamp(rowH * 0.3, 20 * k, 38 * k);
+    var Rc = wideB ? clamp(Math.min(centerW / 2 - 8 * k, (bot - yc) - 8 * k, yc - (b.y + tx.h + (M.champ >= 0 ? 76 : 36) * k), 150 * k), 70 * k, 150 * k)
+      : Math.min(centerW / 2 - 8 * k, (bot - top) * 0.2, 150 * k);
+    function X(side, r) { var x = b.x + nameW + r * colW; return side ? b.r - (x - b.x) : x; }
+    var Y = [];
+    for (var r = 0; r <= L; r++) {
+      Y.push([]);
+      var cnt = half / Math.pow(2, r);
+      for (var j = 0; j < cnt; j++) Y[r].push(r === 0 ? top + (j + 0.5) * rowH : (Y[r - 1][2 * j] + Y[r - 1][2 * j + 1]) / 2);
+    }
+    var g = c.ctx;
+    function seg(x1, y1, x2, y2, lw) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineWidth = lw; g.lineCap = 'round'; g.strokeStyle = T.ink; g.stroke(); }
+    function state(gr, p) {
+      var who = M.rounds[gr][p]; if (who < 0) return who === -2 ? 'bye' : 'tbd';
+      var r = M.res[gr] && M.res[gr][Math.floor(p / 2)];
+      if (!r || r.w < 0) return 'open';
+      return r.w === p % 2 ? 'won' : 'lost';
+    }
+    // Lines first, thin; then each winner's path, thick, so the run reads at a glance.
+    [0, 1].forEach(function (side) {
+      for (var r = 0; r < L; r++) {
+        var cnt = half / Math.pow(2, r);
+        for (var j = 0; j < cnt; j += 2) {
+          var xa = X(side, r), xm = side ? xa - colW / 2 : xa + colW / 2, xn = X(side, r + 1), ya = Y[r][j], yb = Y[r][j + 1], yp = Y[r + 1][j / 2];
+          seg(xa, ya, xm, ya, thin); seg(xa, yb, xm, yb, thin); seg(xm, ya, xm, yb, thin); seg(xm, yp, xn, yp, thin);
+          var base = side ? half / Math.pow(2, r) : 0;
+          [ya, yb].forEach(function (yy, s) {
+            if (state(r, base + j + s) === 'won') { seg(xa, yy, xm, yy, thick); seg(xm, yy, xm, yp, thick); seg(xm, yp, xn, yp, thick); }
+          });
+        }
+      }
+      var xf = X(side, L), ce = side ? W / 2 + Rc : W / 2 - Rc;
+      seg(xf, yc, ce, yc, state(L, side) === 'won' ? thick : thin);
+    });
+    // Names on their lines, round one.
+    [0, 1].forEach(function (side) {
+      for (var j = 0; j < half; j++) {
+        var p = side ? half + j : j, who = M.rounds[0][p], y = Y[0][j], sx = side ? b.r : b.x, ex = X(side, 0);
+        seg(sx, y, ex, y, thin);
+        var nm = who === -2 ? 'Bye' : M.names[who] || '', s0 = state(0, p);
+        var lost = s0 === 'lost' || (who >= 0 && isOut(who));
+        var avail = nameW - rn - 24 * k, size = Math.min(nameS, avail * 100 / Math.max(1, tw(st.name, nm, 100)));
+        put(g, st.name, nm, side ? b.r : b.x, y - 14 * k, size, who === -2 || lost ? T.ink3 : T.ink, side ? 'right' : 'left');
+        c.hits.push({ x0: Math.min(sx, ex) - 8 * k, y0: y - rowH / 2, x1: Math.max(sx, ex) + rn + 8 * k, y1: y + rowH / 2, g: 0, p: p });
+      }
+    });
+    function isOut(who) {
+      for (var gr = 0; gr < M.G; gr++) { var at = M.rounds[gr].indexOf(who); if (at < 0) return false; if (state(gr, at) === 'lost') return true; }
+      return false;
+    }
+    // A ball at every place a player can stand: solid once they win there.
+    for (var r2 = 0; r2 <= L; r2++) {
+      var cnt2 = half / Math.pow(2, r2);
+      [0, 1].forEach(function (side) {
+        for (var j = 0; j < cnt2; j++) {
+          var p = side ? cnt2 + j : j, x = X(side, r2), y = Y[r2][j], s = state(r2, p);
+          if (s === 'bye') continue;
+          if (s === 'won') solid(c, x, y, rn);
+          else if (s === 'tbd') { disc(c, x, y, rn, T.bg); hoop(c, x, y, rn * 0.6, thin, T.ink3); }
+          else { disc(c, x, y, rn, T.bg); hoop(c, x, y, rn, thin * 1.2, s === 'lost' ? T.ink3 : T.ink); }
+          if (r2 > 0 && s !== 'tbd') c.hits.push({ x0: x - 30 * k, y0: y - 30 * k, x1: x + 30 * k, y1: y + 30 * k, g: r2, p: p });
+        }
+      });
+    }
+    // The champion's ball in the middle: open until the final is called.
+    if (M.champ >= 0) {
+      solid(c, W / 2, yc, Rc); ballWords(c, M.names[M.champ], W / 2, yc, Rc * 2, T.on, 1.15);
+      put(g, st.kicker, 'Champion', W / 2, yc - Rc - 28 * k, 28 * k, T.ink2, 'center');
+    } else {
+      disc(c, W / 2, yc, Rc, T.bg); hoop(c, W / 2, yc, Rc, 4 * k);
+      if (f.final) ballWords(c, f.final, W / 2, yc, Rc * 2, T.ink, 1.05);
+    }
+    corners(c);
+  }
+
+  // Order of play: one match per line. "7pm Ade vs Tunde, table 2"
+  function fixtures(s) {
+    return lines(s, 12).map(function (l) {
+      var t = '', tb = '', m = l.match(/^\s*(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?|\d{1,2}[:.]\d{2})(?=\s|$|[·,|–—-])\s*[·,|–—-]?\s*/i);
+      if (m && /\d/.test(m[1])) { t = m[1].replace(/\s+/g, '').toLowerCase(); l = l.slice(m[0].length); }
+      var tm = l.match(/[\s,·|–—-]*\b(?:table|tbl)\s*(\d+)\b[\s,·|–—-]*/i);
+      if (tm) { tb = 'Table ' + tm[1]; l = (l.slice(0, tm.index) + ' ' + l.slice(tm.index + tm[0].length)).trim(); }
+      var p = l.split(/\s+(?:vs\.?|v\.?|versus)\s+|\s+[–—-]\s+/i);
+      return { t: t, a: (p[0] || '').trim(), b: (p[1] || '').trim(), tb: tb };
+    });
+  }
+  function layOrder(c) {
+    var f = c.f, k = c.k, T = c.T, fmt = c.fmt, st = c.st;
+    var b = c.box, rows = fixtures(f.matches);
+    if (String(f.matches || '').split('\n').filter(function (x) { return x.trim(); }).length > 12) note(c, 'matches', 'Twelve matches at most. The rest are left off.');
+    var split = fmt === 'wide', L0 = split ? b.x + b.w * 0.4 : b.x;
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: split ? b.w * 0.34 : b.w, headMax: (split ? 96 : 120) * k, headMin: 56 * k, headLines: split ? 3 : 2, ss: split ? 0.85 : 1 });
+    tx.draw(b.x, b.y);
+    var top = split ? b.y : b.y + tx.h + 88 * k, bot = b.b, n = Math.max(1, rows.length);
+    var rowH = Math.min((bot - top) / n, 190 * k), nameS = clamp(rowH * 0.4, 26 * k, 56 * k), timeS = Math.max(nameS * 0.66, 22 * k);
+    var y0 = top + Math.max(0, (bot - top - rowH * n) * 0.35);
+    var mono = { fam: MONO, wt: 500, tr: 0.02 };
+    var timeW = rows.some(function (r) { return r.t; }) ? Math.max.apply(null, rows.map(function (r) { return tw(mono, r.t.toUpperCase(), timeS); })) + 40 * k : 0;
+    var tabW = rows.some(function (r) { return r.tb; }) ? Math.max.apply(null, rows.map(function (r) { return tw(mono, r.tb.toUpperCase(), timeS); })) + 40 * k : 0;
+    var x1 = L0 + timeW, x2 = b.r - tabW, mid = (x1 + x2) / 2, rb = nameS * 0.3, g = c.ctx;
+    rows.forEach(function (r, i) {
+      var y = y0 + i * rowH, cy = y + rowH / 2;
+      if (i) { g.beginPath(); g.moveTo(L0, y); g.lineTo(b.r, y); g.lineWidth = 2 * k; g.strokeStyle = T.ink; g.stroke(); }
+      if (r.t) put(g, mono, r.t.toUpperCase(), L0, cy + CAP * timeS / 2, timeS, T.ink2, 'left');
+      if (r.tb) put(g, mono, r.tb.toUpperCase(), b.r, cy + CAP * timeS / 2, timeS, T.ink2, 'right');
+      var room = mid - 2 * rb - 28 * k - x1;
+      if (!r.b) {
+        var one = Math.min(nameS, (x2 - x1 - 40 * k) * 100 / Math.max(1, tw(st.name, r.a, 100)));
+        put(g, st.name, r.a, mid, cy + CAP * one / 2, one, T.ink, 'center');
+        return;
+      }
+      solid(c, mid - rb, cy, rb); disc(c, mid + rb, cy, rb, T.bg); hoop(c, mid + rb, cy, rb, Math.max(2.5 * k, rb * 0.16));
+      [[r.a, mid - 2 * rb - 28 * k, 'right'], [r.b, mid + 2 * rb + 28 * k, 'left']].forEach(function (q) {
+        var size = Math.min(nameS, room * 100 / Math.max(1, tw(st.name, q[0], 100)));
+        put(g, st.name, q[0], q[1], cy + CAP * size / 2, size, T.ink, q[2]);
+      });
+    });
+    corners(c);
+  }
+
+  // The field: every player as a numbered ball, the name under it. One solid ball.
+  function layField(c) {
+    var f = c.f, k = c.k, T = c.T, fmt = c.fmt, st = c.st;
+    var b = c.box, names = lines(f.players, 16), n = Math.max(1, names.length);
+    var split = fmt === 'wide', gx = split ? b.x + b.w * 0.4 : b.x, gw = b.r - gx;
+    var tx = stack(c, { kicker: f.kicker, head: f.headline, sub: f.sub, maxW: split ? b.w * 0.34 : b.w, headMax: (split ? 96 : 120) * k, headMin: 56 * k, headLines: split ? 3 : 2, ss: split ? 0.85 : 1 });
+    tx.draw(b.x, b.y);
+    var top = split ? b.y : b.y + tx.h + 80 * k, bot = b.b, wideish = gw / (bot - top) > 1.2;
+    var cols = n <= 3 ? n : n === 4 ? (wideish ? 4 : 2) : n <= 6 ? 3 : n <= 8 ? 4 : n === 9 ? 3 : 4, rowsN = Math.ceil(n / cols);
+    var cw = gw / cols, ch = (bot - top) / rowsN;
+    var nameS = clamp(ch * 0.13, 22 * k, 44 * k), D = Math.min(cw * 0.7, ch - CAP * nameS - 44 * k, 300 * k);
+    var cellH = D + 34 * k + CAP * nameS, gapY = Math.min((bot - top - rowsN * cellH) / Math.max(1, rowsN), 72 * k);
+    var gridH = rowsN * cellH + (rowsN - 1) * gapY, y0 = top + (bot - top - gridH) * 0.4;
+    var solidIx = clamp((parseInt(f.solid, 10) || 1) - 1, 0, n - 1), rots = [-12, 9, -6, 14, -10, 5, -15, 8, -4, 12, -9, 6, -13, 10, -7, 15];
+    names.forEach(function (nm, i) {
+      var row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i % cols;
+      var x = gx + (cols - inRow) * cw / 2 + (col + 0.5) * cw, y = y0 + row * (cellH + gapY) + D / 2;
+      if (i === solidIx) { solid(c, x, y, D / 2); num(c, String(i + 1), x, y, D / 2 * 0.9, rots[i], T.on); }
+      else { hoop(c, x, y, D / 2, Math.max(3 * k, D * 0.03)); num(c, String(i + 1), x, y, D / 2 * 0.9, rots[i], T.ink); }
+      var size = Math.min(nameS, cw * 0.9 * 100 / Math.max(1, tw(st.name, nm, 100)));
+      put(c.ctx, st.name, nm, x, y + D / 2 + 34 * k + CAP * size, size, T.ink, 'center');
+    });
+    corners(c);
+  }
+
+  /* ---------- the templates ---------- */
+  var F = _.F, fl = _.fl, X = _.POST;
+  var half = function (key, label, max) { return { key: key, label: label, type: 'text', max: max, half: true }; };
+  var PLAYERS = { key: 'players', label: 'Players, one per line', type: 'area', rows: 8, max: 400 };
+  var NAMES = 'Ade\nTunde\nMara\nJoe\nChidi\nBisi\nKemi\nSeun';
+  var TOUR = [
+    { id: 'event', group: 'Tournament', name: 'Tournament', desc: 'The night, the place, the prize.', formats: X, draw: layEvent,
+      fields: fl('kicker', 'headline', Object.assign({}, F.number, { label: 'In the ball', hint: 'The day, the number of players or the race. Never a made-up number.' }), 'sub', half('when', 'When', 32), half('where', 'Where', 40), half('entry', 'Entry', 32), half('prize', 'Prize', 40), 'mode', 'date', 'label'),
+      d: { kicker: 'Blackball · Race to 5', headline: 'Lagos Open', number: '12', sub: '', when: 'Sat 12 Dec, 6pm', where: 'The Hall, Yaba', entry: 'Free to enter', prize: 'Trophy and the table fees', mode: 'practice' }, variants: 1 },
+    { id: 'bracket', group: 'Tournament', name: 'Bracket', desc: 'The draw. Tap a name in the preview to move them on.', formats: X, draw: layBracket, tap: tapBracket,
+      fields: fl('kicker', 'headline', Object.assign({}, PLAYERS, { hint: 'In draw order: the first two play each other, then the next two. Up to 16. Byes go to the top.' }), { key: 'wins', type: 'bracket', label: 'Results' }, { key: 'final', label: 'In the final ball', type: 'text', max: 24, hint: 'Shows until the final is called.' }, 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Blackball · Race to 5', headline: 'Lagos Open', players: NAMES, wins: '0110---', final: 'Final, 9pm', sub: '', mode: 'practice' }, variants: 1 },
+    { id: 'order', group: 'Tournament', name: 'Order of play', desc: 'Who plays when, and on which table.', formats: X, draw: layOrder,
+      fields: fl('kicker', 'headline', { key: 'matches', label: 'One match per line', type: 'area', rows: 7, max: 600, hint: 'Like this: 7pm Ade vs Tunde, table 2. The time and table are optional.' }, 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Lagos Open · Saturday', headline: 'Order of play', matches: '6pm Ade vs Tunde, table 1\n6pm Mara vs Joe, table 2\n7pm Chidi vs Bisi, table 1\n7pm Kemi vs Seun, table 2\n8pm Semi-finals\n9pm The final', sub: '', mode: 'practice' }, variants: 1 },
+    { id: 'field', group: 'Tournament', name: 'The field', desc: 'Every player as a numbered ball.', formats: X, draw: layField,
+      fields: fl('kicker', 'headline', Object.assign({}, PLAYERS, { hint: 'Up to 16. The number in each ball is their place on the list.' }), { key: 'solid', label: 'Who gets the solid ball?', type: 'pick', from: 'players' }, 'sub', 'mode', 'date', 'label'),
+      d: { kicker: 'Lagos Open · Blackball', headline: 'The field', players: NAMES, solid: '1', sub: 'Ade is the one to beat. He won it last year.', mode: 'practice' }, variants: 1 }
+  ];
+  var HOW = { id: 'how', group: 'Feed', name: 'How a rail works', desc: 'Three steps, for new followers.', formats: X, draw: layHow,
+    fields: fl('kicker', Object.assign({}, F.headline, { hint: 'One line.' }),
+      half('s1t', 'Step one', 32), half('s1', 'Line', 90), half('s2t', 'Step two', 32), half('s2', 'Line', 90), half('s3t', 'Step three', 32), half('s3', 'Line', 90),
+      { key: 'note', label: 'Bottom line', type: 'area', rows: 2, max: 90, hint: 'Risks before rewards. Keep it.' }, 'mode', 'date', 'label'),
+    d: { kicker: 'New here?', headline: 'How a rail works.', s1t: 'Back a side.', s1: 'Opening Stakes set the first price. Stakes close at the break.', s2t: 'Every frame has a price.', s2: 'Trade as the frames go. The price follows the stakes.', s3t: 'The rail settles.', s3: 'The Resolver confirms the result. Claim your payout.', note: 'Practice is free. Live is capped and unaudited. No house.', mode: 'practice' }, variants: 1 };
+
+  // Tournament sits after match day; the explainer joins the feed.
+  var T = C.TEMPLATES, lastMatch = 0, lastFeed = 0;
+  T.forEach(function (t, i) { if (t.group === 'Match day') lastMatch = i; });
+  T.splice.apply(T, [lastMatch + 1, 0].concat(TOUR));
+  T.forEach(function (t, i) { if (t.group === 'Feed') lastFeed = i; });
+  T.splice(lastFeed + 1, 0, HOW);
+  C.tour = { ill: ill, ILL: ILL, model: model, fixtures: fixtures };
+})();
+</script>
+<script>/* Chalkboard: pick a design, write it, see it on X, post it. */
+(function () {
+  'use strict';
+  var C = window.Chalk, TPL = C.TEMPLATES, byId = {};
+  TPL.forEach(function (t) { byId[t.id] = t; });
+  var KEY = 'rb-chalkboard-1';
+  var PHOTOS = [
+    { src: 'img/chalk-shot.webp', th: 'img/chalk-shot-t.webp', alt: 'A player bent over a shot' },
+    { src: 'img/chalk-shades.webp', th: 'img/chalk-shades-t.webp', alt: 'Three players at the table, one in sunglasses' },
+    { src: 'img/chalk-pair.webp', th: 'img/chalk-pair-t.webp', alt: 'Two players lining up a shot together' },
+    { src: 'img/chalk-laugh.webp', th: 'img/chalk-laugh-t.webp', alt: 'Two friends laughing by the table' }
+  ];
+  var START_PHOTO = { night: 0, player: 1 };
+  var FORMAT_LABEL = { portrait: 'Tall', square: 'Square', wide: 'Wide', article: 'Article cover', header: 'X header', avatar: 'Profile picture' };
+  // Headers and profile pictures are shown on a profile; they, and article covers, are not posted in the timeline.
+  var PROFILE = { header: 1, avatar: 1 };
+  var SAVE_ONLY = { header: 'On X: Edit profile, tap the banner and pick this image.', avatar: 'On X: Edit profile, tap your picture and pick this image.', article: 'On X: start an Article and add this as its cover.' };
+
+  function $(s, el) { return (el || document).querySelector(s); }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'text') e.textContent = v; else if (k === 'html') e.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (k) { if (k) e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+    return e;
+  }
+
+  /* ---------- state ---------- */
+  var S = { t: 'opening', post: 'portrait', theme: 'light', view: null, seed: {}, f: {}, ph: {}, words: {}, site: 'railbird.app' };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && typeof saved === 'object') S = Object.assign(S, saved); } catch (e) { /* storage blocked */ }
+  if (!byId[S.t]) S.t = 'opening';
+  if (!C.FORMATS[S.post]) S.post = 'portrait';
+  if (!S.words || typeof S.words !== 'object') S.words = {};
+  // On a phone the preview is small, so start with the image itself.
+  if (S.view !== 'feed' && S.view !== 'image') S.view = window.innerWidth < 980 ? 'image' : 'feed';
+  var saveT = 0;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(function () {
+      try {
+        var ph = {};
+        Object.keys(S.ph).forEach(function (k) { var p = S.ph[k]; ph[k] = Object.assign({}, p, { i: p.i === 'up' ? (k in START_PHOTO ? START_PHOTO[k] : -1) : p.i }); });
+        localStorage.setItem(KEY, JSON.stringify(Object.assign({}, S, { ph: ph })));
+      } catch (e) { /* storage blocked */ }
+    }, 250);
+  }
+  function tpl() { return byId[S.t]; }
+  function fmtOf(t) {
+    // The article cover keeps its own size, so posts stay in theirs.
+    if (t.id === 'article') return S.articleFmt && t.formats.indexOf(S.articleFmt) >= 0 ? S.articleFmt : t.formats[0];
+    return t.formats.indexOf(S.post) >= 0 ? S.post : t.formats[0];
+  }
+  function vals(t) {
+    var v = Object.assign({}, t.d, S.f[t.id] || {});
+    if (v.date === undefined) v.date = C.today();
+    return v;
+  }
+  function setVal(key, v) { var t = tpl(); (S.f[t.id] = S.f[t.id] || {})[key] = v; save(); draw(); }
+
+  /* ---------- the words that go with the image ---------- */
+  function cl(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function end(s) { s = cl(s); return s && !/[.?!…:;”’"')]$/.test(s) ? s + '.' : s; }
+  function J() { return Array.prototype.slice.call(arguments).filter(Boolean).join(' '); }
+  function linesOf(s, max) { return String(s || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, max); }
+  var RAIL = { 'Match day': 1, Tournament: 1 };
+  var MODE_LINE = { practice: 'Practice Mode: free to play. Nothing is real money.', live: 'Live. Unaudited. Only stake what you’d be fine losing.' };
+  // Two or three openings per design, built only from what is on the image. Never a made-up number.
+  var SUGGEST = {
+    opening: function (v) { return [J(end(v.headline), end(v.sub), 'Who are you backing?'), J(end(v.kicker), end(v.headline), 'The rail is open. Back a side before the break.')]; },
+    duel: function (v) {
+      var a = cl(v.nameA), b = cl(v.nameB), pa = parseInt(v.priceA, 10), both = a && b;
+      return [J(both ? a + ' or ' + b + '?' : end(v.headline), end(v.sub)),
+        J(end(v.headline), both && pa > 0 && pa < 100 ? a + ' opens at ' + pa + '¢, ' + b + ' at ' + (100 - pa) + '¢.' : '', 'Back a side.'),
+        J(end(v.kicker), both ? a + ' vs ' + b + '. Who takes it?' : '')];
+    },
+    live: function (v) { return [J(end(v.headline), end(v.sub)), J(end(v.kicker), end(v.headline), 'Every frame has a price.')]; },
+    score: function (v) {
+      var a = cl(v.nameA), b = cl(v.nameB), sc = a && b ? a + ' ' + cl(v.scoreA) + ', ' + b + ' ' + cl(v.scoreB) + '.' : '';
+      return [J(end(v.headline), sc, v.race ? 'Race to ' + cl(v.race) + '.' : ''), J(a && b ? a + ' ' + cl(v.scoreA) + '–' + cl(v.scoreB) + ' ' + b + '.' : '', end(v.sub))];
+    },
+    result: function (v) { return [J(end(v.headline), end(v.number), end(v.sub)), J('Settled.', end(v.headline), end(v.kicker))]; },
+    night: function (v) { return [J(end(v.headline), end(v.line)), J(end(v.line), end(v.headline))]; },
+    player: function (v) { return [J(v.kicker ? cl(v.kicker) + ': ' + end(v.headline) : end(v.headline), end(v.sub)), J(end(v.headline), end(v.sub))]; },
+    statement: function (v) { return [J(end(v.headline), end(v.sub)), J(end(v.kicker), end(v.headline))]; },
+    stat: function (v) { var line = end(J(cl(v.number), cl(v.headline))); return [J(line, end(v.sub)), J(v.kicker ? cl(v.kicker) + ':' : '', line)]; },
+    list: function (v) {
+      var it = linesOf(v.items, 9);
+      return [cl(v.headline) + (it.length ? ':\n\n' + it.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') : ''), J(end(v.headline), 'Which one did we miss?')];
+    },
+    quote: function (v) { var who = cl(v.name) + (v.role ? ', ' + cl(v.role) : ''); return ['“' + cl(v.quote) + '”' + (cl(v.name) ? '\n\n' + who : ''), J(end(v.quote), cl(v.name) ? 'That’s ' + cl(v.name) + '.' : '')]; },
+    event: function (v) {
+      var wh = v.when ? cl(v.when) + (v.where ? ', ' + cl(v.where) : '') + '.' : end(v.where);
+      return [J(end(v.headline), wh, end(v.entry), v.prize ? 'Prize: ' + end(v.prize) : ''), J(end(v.kicker), end(v.headline), 'Who’s playing?')];
+    },
+    bracket: function (v) {
+      var M = C.tour.model(v), n = M.names.length, ch = M.champ >= 0 ? M.names[M.champ] : '';
+      return ch ? [ch + ' wins ' + end(v.headline), J(end(v.headline), ch + ' takes it.')]
+        : [J(cl(v.headline) + ': the draw.', 'Who are you backing?'), J(end(v.kicker), end(v.headline), n > 1 ? n + ' players, one champion.' : '')];
+    },
+    order: function (v) {
+      var list = C.tour.fixtures(v.matches).map(function (r) { return J(r.t, r.b ? r.a + ' vs ' + r.b : r.a) + (r.tb ? ', ' + r.tb.toLowerCase() : ''); }).join('\n');
+      return [cl(v.headline) + (v.kicker ? ', ' + cl(v.kicker) : '') + (list ? ':\n\n' + list : '.'), J(end(v.kicker), end(v.headline), 'Back a side before each break.')];
+    },
+    field: function (v) { var nm = linesOf(v.players, 16); return [J(cl(v.headline) + ':', nm.join(', ') + '.', end(v.sub)), J(nm.length + ' players.', end(v.sub), 'Who are you backing?')]; },
+    how: function (v) {
+      var s = [v.s1t, v.s2t, v.s3t];
+      return [cl(v.headline) + '\n\n' + s.map(function (x, i) { return (i + 1) + '. ' + end(x); }).join('\n') + (v.note ? '\n\n' + end(v.note) : ''), J(end(v.kicker), end(v.headline), s.map(end).join(' '))];
+    },
+    article: function (v) { return [end(v.headline)]; }
+  };
+  function suggest(t, v) {
+    var fn = SUGGEST[t.id]; if (!fn) return [];
+    var ml = RAIL[t.group] && MODE_LINE[v.mode] ? '\n\n' + MODE_LINE[v.mode] : '', out = [];
+    fn(v).forEach(function (s) { s = String(s || '').trim(); if (!s) return; s += ml; if (out.indexOf(s) < 0) out.push(s); });
+    return out;
+  }
+  function wordsOf(t) {
+    var w = S.words[t.id] || { auto: true, i: 0, text: '' };
+    if (!w.auto) return w.text;
+    var list = suggest(t, vals(t));
+    return list.length ? list[(w.i || 0) % list.length] : '';
+  }
+  // How X counts: a link is 23, most letters 1, emoji and CJK 2.
+  function xLength(s) {
+    var n = 0;
+    s = String(s || '').replace(/\bhttps?:\/\/\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:app|com|net|org|io|xyz|co|gg|so|dev|ng|uk|me|fun|sol)\b(?:\/\S*)?/gi, function () { n += 23; return ''; });
+    Array.from(s).forEach(function (ch) {
+      var c = ch.codePointAt(0);
+      n += c <= 0x10FF || (c >= 0x2000 && c <= 0x200D) || (c >= 0x2010 && c <= 0x201F) || (c >= 0x2032 && c <= 0x2037) ? 1 : 2;
+    });
+    return n;
+  }
+  // The brand's rules, checked as you write. Notes, never blocks.
+  function voice(t, text, v) {
+    var all = [text, v.headline, v.sub, v.kicker, v.line, v.number, v.quote].map(cl).join(' \n '), out = [];
+    if (/\bbet(s|ting|tor|tors)?\b|\bwager/i.test(all)) out.push('Say “back a side”. RailBird never says bet.');
+    if (/win big|guarantee|sure thing|easy money|can.?t lose|risk[- ]free|free money/i.test(all)) out.push('Never promise a win. Say what happened, or what could.');
+    if (/!/.test(all)) out.push('No exclamation marks. Let the moment do the shouting.');
+    if (v.mode === 'live' && text.trim() && !/unaudited/i.test(text)) out.push('Live posts carry the line: Unaudited. Only stake what you’d be fine losing.');
+    if (v.mode === 'practice' && RAIL[t.group] && text.trim() && !/practice/i.test(text)) out.push('Name the mode in the words too: Practice Mode: free to play. Nothing is real money.');
+    return out;
+  }
+  function tipFor(t, text, n) {
+    if (!text.trim()) return 'Add a line to go with the image. It shows above it in the timeline.';
+    if (n > 280) return '';
+    if (RAIL[t.group] && !/\?/.test(text)) return 'A question gets replies. Try ending on one, like: Who are you backing?';
+    if (n > 220) return 'Short posts get read to the end. Can a line go?';
+    return 'The first line shows first. Make it the one that stops the scroll.';
+  }
+  function altText(t, v) {
+    var skip = { mode: 1, date: 1, label: 1, photo: 1, wins: 1, solid: 1, priceA: 1, scoreA: 1, scoreB: 1, race: 1 }, parts = [];
+    t.fields.forEach(function (fd) {
+      if (skip[fd.key] || fd.type === 'mode') return;
+      var x = v[fd.key]; if (x == null || cl(x) === '') return;
+      parts.push(/players|items|matches/.test(fd.key) ? linesOf(x, 16).join(', ') + '.' : fd.key === 'number' && t.id !== 'stat' ? 'In the ball: ' + end(x) : end(x));
+    });
+    if (t.id === 'duel' && v.nameA && v.nameB) { var pa = parseInt(v.priceA, 10); if (pa > 0 && pa < 100) parts.push(cl(v.nameA) + ' ' + pa + '¢, ' + cl(v.nameB) + ' ' + (100 - pa) + '¢.'); }
+    if (t.id === 'score' && v.nameA && v.nameB) parts.push(cl(v.nameA) + ' ' + cl(v.scoreA) + ', ' + cl(v.nameB) + ' ' + cl(v.scoreB) + (v.race ? ', race to ' + cl(v.race) : '') + '.');
+    if (t.id === 'bracket') { var M = C.tour.model(v); if (M.champ >= 0) parts.push(M.names[M.champ] + ' is the champion.'); }
+    var m = v.mode === 'practice' ? 'Practice Mode.' : v.mode === 'live' ? 'Live.' : '';
+    return J('RailBird graphic, ' + t.name.toLowerCase() + '.', parts.join(' '), m);
+  }
+  var words = $('#words');
+  function syncWords() {
+    var t = tpl(), text = wordsOf(t), v = vals(t);
+    if (words.value !== text && document.activeElement !== words) words.value = text;
+    var n = xLength(text), cnt = $('#count');
+    cnt.textContent = n > 280 ? (n - 280) + ' over 280' : n + ' / 280';
+    cnt.classList.toggle('over', n > 280);
+    var vs = voice(t, text, v), list = $('#voice');
+    list.innerHTML = ''; vs.forEach(function (x) { list.appendChild(el('li', { text: x })); }); list.hidden = !vs.length;
+    $('#tip').textContent = tipFor(t, text, n);
+    $('#alt').textContent = altText(t, v);
+    $('#another').hidden = suggest(t, v).length < 2 && (S.words[t.id] || {}).auto !== false;
+  }
+  words.addEventListener('input', function () {
+    var t = tpl(); S.words[t.id] = { auto: false, i: (S.words[t.id] || {}).i || 0, text: words.value };
+    save(); syncWords(); draw();
+  });
+  $('#another').addEventListener('click', function () {
+    var t = tpl(), w = S.words[t.id] || { i: 0 };
+    S.words[t.id] = { auto: true, i: w.auto === false ? (w.i || 0) : (w.i || 0) + 1, text: '' };
+    words.value = wordsOf(t); save(); syncWords(); draw();
+  });
+  function copyText(s, done) {
+    function legacy() { var ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(done); } catch (e) { toast('Copy is blocked here. Select the text and copy it.'); } ta.remove(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(function () { toast(done); }, legacy); else legacy();
+  }
+  $('#copyWords').addEventListener('click', function () { copyText(wordsOf(tpl()), 'Words copied.'); });
+  $('#copyAlt').addEventListener('click', function () { copyText($('#alt').textContent, 'Description copied.'); });
+
+  /* ---------- photos ---------- */
+  var imgs = {}, uploads = {};
+  function loadImg(src) {
+    if (imgs[src]) return imgs[src];
+    var e = imgs[src] = { img: null, gray: null };
+    var im = new Image();
+    im.decoding = 'async';
+    im.onload = function () { e.img = im; draw(); thumbs(); };
+    im.src = src;
+    return e;
+  }
+  function grayOf(e) {
+    if (e.gray || !e.img) return e.gray;
+    var iw = e.img.naturalWidth || e.img.width, ih = e.img.naturalHeight || e.img.height, s = Math.min(1, 1600 / Math.max(iw, ih));
+    var cv = document.createElement('canvas'); cv.width = Math.round(iw * s); cv.height = Math.round(ih * s);
+    var g = cv.getContext('2d'); g.drawImage(e.img, 0, 0, cv.width, cv.height);
+    try {
+      var d = g.getImageData(0, 0, cv.width, cv.height), a = d.data;
+      for (var i = 0; i < a.length; i += 4) { var y = a[i] * 0.2126 + a[i + 1] * 0.7152 + a[i + 2] * 0.0722; a[i] = a[i + 1] = a[i + 2] = y; }
+      g.putImageData(d, 0, 0);
+      e.gray = cv;
+    } catch (err) { e.gray = null; }
+    return e.gray;
+  }
+  function phState(t) {
+    if (!t.photo) return null;
+    var p = S.ph[t.id];
+    if (!p || (p.i === 'up' && !uploads[t.id])) p = S.ph[t.id] = { i: t.id in START_PHOTO ? START_PHOTO[t.id] : -1, x: 0, y: 0, z: 1, bw: false };
+    return p;
+  }
+  function photoFor(t, forThumb) {
+    if (!t.photo) return null;
+    var p = forThumb ? { i: t.id in START_PHOTO ? START_PHOTO[t.id] : -1, x: 0, y: 0, z: 1 } : phState(t);
+    var e = p.i === 'up' ? uploads[t.id] : p.i >= 0 ? loadImg(PHOTOS[p.i].src) : null;
+    if (!e || !e.img) return null;
+    return { img: e.img, gray: p.bw ? grayOf(e) : null, bw: !!p.bw, x: p.x, y: p.y, z: p.z };
+  }
+  function upload(file) {
+    var t = tpl();
+    if (!file || !t.photo || !/^image\//.test(file.type)) return;
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var iw = im.naturalWidth, ih = im.naturalHeight, s = Math.min(1, 2000 / Math.max(iw, ih));
+      var cv = document.createElement('canvas'); cv.width = Math.round(iw * s); cv.height = Math.round(ih * s);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      uploads[t.id] = { img: cv, gray: null, url: cv.toDataURL('image/jpeg', 0.6) };
+      S.ph[t.id] = { i: 'up', x: 0, y: 0, z: 1, bw: (S.ph[t.id] || {}).bw || false };
+      save(); build(); draw();
+      toast('Photo added. Drag it in the preview to move it.');
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); toast('That file did not open as a photo. Try a JPG or PNG.'); };
+    im.src = url;
+  }
+
+  /* ---------- preview: on X, or the image alone ---------- */
+  var cv = $('#cv'), ctx = cv.getContext('2d'), wrap = $('#wrap'), xp = $('#xp'), xpf = $('#xpf'), media = $('#media'), last = null, raf = 0;
+  var buddy = document.createElement('canvas'); // the other half of a profile: the banner or the picture
+  function spec(t, f, forThumb) {
+    return { template: t.id, format: f || fmtOf(t), theme: S.theme, seed: forThumb ? 0 : (S.seed[t.id] || 0), f: forThumb ? {} : vals(t), photo: photoFor(t, forThumb), site: S.site };
+  }
+  function draw() { if (!raf) raf = requestAnimationFrame(paint); }
+  function sizeCanvas(c, w, h, dpr) {
+    c.style.width = Math.round(w) + 'px'; c.style.height = Math.round(h) + 'px';
+    var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    return pw;
+  }
+  // Shrink a card to fit the stage without changing where its lines break.
+  function fitTo(card, total, ah, free) {
+    var k = free ? 1 : Math.min(1, ah / total);
+    card.style.transform = k < 0.999 ? 'scale(' + k + ')' : '';
+    card.style.marginBottom = k < 0.999 ? -(total * (1 - k)) + 'px' : '';
+  }
+  function paint() {
+    raf = 0;
+    var t = tpl(), fm = fmtOf(t), F = C.FORMATS[fm], feed = S.view === 'feed', prof = feed && PROFILE[t.id];
+    // On a phone, On X shows the post at its real size and the page scrolls.
+    var free = feed && window.matchMedia && matchMedia('(max-width: 979px)').matches;
+    wrap.parentNode.classList.toggle('feed', !!free);
+    wrap.classList.toggle('bare', !feed);
+    xp.hidden = !!prof; xpf.hidden = !prof;
+    var cs = getComputedStyle(wrap), aw = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (aw < 40 || (!free && ah < 40)) return;
+    syncWords();
+    var r = F.w / F.h, w, h, dpr = Math.min(window.devicePixelRatio || 1, 2.5), total, j;
+    if (prof) {
+      // A profile: the banner across the top, the picture over its bottom-left corner.
+      var banner = $('#banner'), pfp = $('#pfp'), body = $('.xpf-body'), PW = Math.min(600, aw), MIN = Math.min(PW, 420), d, bh;
+      for (j = 0; j < 3; j++) {
+        xpf.style.width = PW + 'px';
+        bh = (PW - 2) / 3; d = Math.round(PW * 0.22);
+        banner.style.height = bh + 'px';
+        pfp.style.width = pfp.style.height = d + 'px'; pfp.style.top = (bh - d / 2) + 'px';
+        body.style.paddingTop = (d / 2 + 12) + 'px';
+        total = xpf.offsetHeight;
+        if (free || total <= ah || PW <= MIN) break;
+        PW = Math.max(MIN, PW * ah / total - 2);
+      }
+      fitTo(xpf, total, ah, free);
+      var mine = t.id === 'header' ? banner : pfp, other = t.id === 'header' ? pfp : banner;
+      mine.classList.add('on'); other.classList.remove('on');
+      if (cv.parentNode !== mine) mine.appendChild(cv);
+      if (buddy.parentNode !== other) other.appendChild(buddy);
+      w = t.id === 'header' ? PW - 2 : d - 8; h = w / r;
+      var ot = byId[t.id === 'header' ? 'avatar' : 'header'], oF = C.FORMATS[ot.formats[0]], ow = t.id === 'header' ? d - 8 : PW - 2;
+      var opw = sizeCanvas(buddy, ow, ow * oF.h / oF.w, dpr);
+      C.draw(buddy.getContext('2d'), spec(ot, ot.formats[0]), opw / oF.w);
+    } else {
+      if (cv.parentNode !== media) media.appendChild(cv);
+      if (feed) {
+        // A post in the timeline, words and all. It narrows a little, then shrinks to fit.
+        $('#xpText').textContent = t.id === 'article' ? cl(vals(t).headline) : wordsOf(t);
+        var CW = Math.min(560, aw), CMIN = Math.min(CW, 420), mw;
+        for (j = 0; j < 3; j++) {
+          xp.style.width = CW + 'px';
+          cv.style.width = '0px'; mw = media.clientWidth;
+          cv.style.width = mw + 'px'; cv.style.height = mw / r + 'px';
+          total = xp.offsetHeight;
+          if (free || total <= ah + 0.5 || CW <= CMIN) break;
+          CW = Math.max(CMIN, Math.floor((ah - (total - mw / r)) * r + (CW - mw)));
+        }
+        fitTo(xp, total, ah, free);
+        w = mw; h = mw / r;
+      } else {
+        xp.style.width = ''; fitTo(xp, 1, 1, true);
+        w = Math.min(aw, ah * r); h = w / r;
+      }
+    }
+    var pw = sizeCanvas(cv, w, h, dpr);
+    last = C.draw(ctx, spec(t, fm), pw / F.w);
+    var v = vals(t);
+    cv.setAttribute('aria-label', 'Preview: ' + t.name + (v.headline ? ', ' + String(v.headline).replace(/\n/g, ' ') : ''));
+    $('#cap').textContent = F.name + ' ' + F.ratio + ' · ' + (feed ? F.use : F.w + ' × ' + F.h + ' px');
+    notes(last.notes);
+    cv.classList.toggle('grab', !!(last.photoAt && t.photo));
+    results();
+  }
+  function notes(list) {
+    document.querySelectorAll('[data-warn]').forEach(function (p) { p.hidden = true; p.textContent = ''; });
+    list.forEach(function (n) { var p = document.querySelector('[data-warn="' + n.key + '"]'); if (p) { p.textContent = n.msg; p.hidden = false; } });
+    // A full box stops typing without saying why; say it.
+    var t = tpl(), v = vals(t);
+    t.fields.forEach(function (fd) {
+      if (!fd.max || (fd.type !== 'text' && fd.type !== 'area')) return;
+      var p = document.querySelector('[data-warn="' + fd.key + '"]');
+      if (p && p.hidden && String(v[fd.key] || '').length >= fd.max) { p.textContent = 'That is the limit for this line: ' + fd.max + ' characters.'; p.hidden = false; }
+    });
+  }
+  document.querySelectorAll('#view button').forEach(function (b) {
+    b.addEventListener('click', function () { S.view = b.getAttribute('data-view'); save(); views(); draw(); });
+  });
+  function views() { document.querySelectorAll('#view button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === S.view)); }); }
+
+  /* ---------- gallery ---------- */
+  var thumbT = 0;
+  function gallery() {
+    var g = $('#gallery'); g.innerHTML = '';
+    var groups = [];
+    TPL.forEach(function (t) { if (groups.indexOf(t.group) < 0) groups.push(t.group); });
+    groups.forEach(function (name) {
+      var cards = el('div', { class: 'cards' });
+      TPL.filter(function (t) { return t.group === name; }).forEach(function (t) {
+        var b = el('button', { type: 'button', class: 'card', 'data-t': t.id, 'aria-pressed': String(t.id === S.t), title: t.desc,
+          onclick: function () { pick(t.id); } }, [el('div', { class: 'th' }, [el('canvas', { 'aria-hidden': 'true' })]), el('span', { text: t.name })]);
+        cards.appendChild(b);
+      });
+      g.appendChild(el('div', { class: 'group' }, [el('h3', { text: name }), cards]));
+    });
+    thumbs();
+  }
+  function thumbs() {
+    clearTimeout(thumbT);
+    thumbT = setTimeout(function () {
+      document.querySelectorAll('.card').forEach(function (b) {
+        var t = byId[b.getAttribute('data-t')], fm = fmtOf(t), F = C.FORMATS[fm], c = $('canvas', b), box = $('.th', b);
+        var r = F.w / F.h;
+        box.style.aspectRatio = window.matchMedia && matchMedia('(min-width: 980px)').matches ? String(Math.min(2, Math.max(0.8, r))) : '';
+        var bw = box.clientWidth, bh = box.clientHeight; if (!bw) return;
+        var w = Math.min(bw, bh * r), h = w / r, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = Math.round(w) + 'px'; c.style.height = Math.round(h) + 'px';
+        C.draw(c.getContext('2d'), spec(t, fm, true), c.width / F.w);
+      });
+    }, 30);
+  }
+  function pick(id) {
+    if (id === S.t) return;
+    S.t = id; save();
+    document.querySelectorAll('.card').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === id)); });
+    build(); draw();
+  }
+
+  /* ---------- toolbar ---------- */
+  function toolbar() {
+    var t = tpl(), box = $('#formats'); box.innerHTML = '';
+    var fm = fmtOf(t);
+    t.formats.forEach(function (f) {
+      var F = C.FORMATS[f];
+      box.appendChild(el('button', { type: 'button', 'aria-pressed': String(f === fm), title: F.w + ' × ' + F.h + ' · ' + F.use,
+        onclick: function () {
+          if (t.id === 'article') S.articleFmt = f; else if (C._.POST.indexOf(f) >= 0) S.post = f;
+          save(); toolbar(); draw(); thumbs();
+        } }, [FORMAT_LABEL[f], el('small', { text: F.ratio })]));
+    });
+    document.querySelectorAll('#themes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme') === S.theme)); });
+    $('#themeT').setAttribute('aria-pressed', String(S.theme === 'dark'));
+    $('#shuffle').hidden = !(t.variants > 1 || t.id === 'live');
+    postPanel();
+  }
+  document.querySelectorAll('#themes button').forEach(function (b) {
+    b.addEventListener('click', function () { S.theme = b.getAttribute('data-theme'); save(); toolbar(); draw(); thumbs(); });
+  });
+  $('#themeT').addEventListener('click', function () { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); toolbar(); draw(); thumbs(); });
+  $('#shuffle').addEventListener('click', function () { var t = tpl(); S.seed[t.id] = ((S.seed[t.id] || 0) + 1) % 997; save(); draw(); });
+
+  /* ---------- the form ---------- */
+  function build() {
+    var t = tpl(), v = vals(t), form = $('#form');
+    form.innerHTML = '';
+    $('#about').innerHTML = '';
+    $('#about').appendChild(el('b', { text: t.name + '. ' }));
+    $('#about').appendChild(document.createTextNode(t.desc));
+    var cornersShown = false;
+    var fields = t.fields, i = 0;
+    while (i < fields.length) {
+      var fd = fields[i];
+      if (!cornersShown && (fd.key === 'mode' || fd.key === 'date')) {
+        cornersShown = true;
+        form.appendChild(el('h3', { class: 'sub-h', text: 'Corners' }));
+      }
+      if (fd.half && fields[i + 1] && fields[i + 1].half) {
+        form.appendChild(el('div', { class: 'pair' }, [field(t, fd, v), field(t, fields[i + 1], v)]));
+        i += 2; continue;
+      }
+      form.appendChild(field(t, fd, v));
+      i++;
+    }
+    if (t.fields.some(function (x) { return x.key === 'date'; }) || t.id === 'header') {
+      if (!cornersShown) form.appendChild(el('h3', { class: 'sub-h', text: 'Corners' }));
+      var site = el('input', { class: 'in', id: 'f-site', value: S.site, maxlength: 32, spellcheck: 'false',
+        oninput: function () { S.site = site.value; save(); draw(); thumbs(); } });
+      form.appendChild(el('div', { class: 'f' }, [el('label', { for: 'f-site', text: 'Your site or handle' }), site, el('p', { class: 'hint', text: 'Goes in the bottom-right corner of every design.' })]));
+    }
+    words.value = wordsOf(t);
+    toolbar();
+  }
+  function field(t, fd, v) {
+    var id = 'f-' + fd.key, wrapEl = el('div', { class: 'f', 'data-key': fd.key });
+    if (fd.showIf === 'none' && v.mode !== 'none') wrapEl.hidden = true;
+    var input;
+    if (fd.type === 'text' || fd.type === 'num') {
+      input = el('input', { class: 'in', id: id, type: fd.type === 'num' ? 'number' : 'text', inputmode: fd.type === 'num' ? 'numeric' : null, min: fd.type === 'num' ? fd.min : null, max: fd.type === 'num' ? fd.max : null, maxlength: fd.type === 'text' ? fd.max : null, placeholder: fd.type === 'text' && !t.d[fd.key] ? 'Optional' : null, value: v[fd.key] == null ? '' : v[fd.key], spellcheck: fd.key === 'date' || fd.key === 'number' ? 'false' : null });
+      input.addEventListener('input', function () { onText(fd.key, input.value); });
+    } else if (fd.type === 'area') {
+      input = el('textarea', { class: 'in', id: id, rows: fd.rows || 2, maxlength: fd.max, placeholder: !t.d[fd.key] ? 'Optional' : null });
+      input.value = v[fd.key] == null ? '' : v[fd.key];
+      input.addEventListener('input', function () { onText(fd.key, input.value); solidOptions(); });
+    } else if (fd.type === 'mode') {
+      var seg = el('div', { class: 'seg wide', role: 'group', 'aria-labelledby': id + '-l' });
+      [['practice', 'Practice'], ['live', 'Live'], ['none', 'Neither']].forEach(function (m) {
+        seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(v.mode === m[0]), onclick: function () {
+          setVal('mode', m[0]);
+          seg.querySelectorAll('button').forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === ['practice', 'live', 'none'].indexOf(m[0]))); });
+          var lab = document.querySelector('.f[data-key="label"]'); if (lab) lab.hidden = m[0] !== 'none';
+          modeHint(wrapEl, m[0]);
+        } }, [m[1]]));
+      });
+      wrapEl.appendChild(el('span', { class: 'lab', id: id + '-l', text: fd.label }));
+      wrapEl.appendChild(seg);
+      wrapEl.appendChild(el('p', { class: 'hint', 'data-mode-hint': '' }));
+      modeHint(wrapEl, v.mode);
+      return wrapEl;
+    } else if (fd.type === 'pick') {
+      input = el('select', { class: 'in', id: id });
+      input.addEventListener('change', function () { setVal(fd.key, input.value); });
+    } else if (fd.type === 'photo') {
+      return photoField(t, fd, wrapEl);
+    } else if (fd.type === 'bracket') {
+      wrapEl.appendChild(el('span', { class: 'lab', text: fd.label }));
+      wrapEl.appendChild(el('p', { class: 'hint', style: 'margin:0 2px 12px', text: 'Tap a name in the preview, or pick the winner here. Tap again to undo.' }));
+      wrapEl.appendChild(el('div', { class: 'res', id: 'results' }));
+      var clear = el('button', { type: 'button', class: 'btn quiet sm', text: 'Clear results', onclick: function () { setVal('wins', ''); } });
+      wrapEl.appendChild(el('div', { class: 'res-foot' }, [el('span', { id: 'resCount' }), clear]));
+      return wrapEl;
+    }
+    wrapEl.appendChild(el('label', { for: id, text: fd.label }));
+    wrapEl.appendChild(input);
+    if (fd.hint) wrapEl.appendChild(el('p', { class: 'hint', text: fd.hint }));
+    wrapEl.appendChild(el('p', { class: 'hint warn', 'data-warn': fd.key, hidden: true }));
+    if (fd.type === 'pick') setTimeout(solidOptions, 0);
+    return wrapEl;
+  }
+  function modeHint(w, m) {
+    var p = $('[data-mode-hint]', w);
+    p.textContent = m === 'live' ? 'Adds the line every Live post carries: Unaudited. Only stake what you’d be fine losing.'
+      : m === 'practice' ? 'For rails in Practice Mode. Nothing is real money.'
+      : 'For posts that aren’t about a rail. Give the corner a label instead.';
+  }
+  var textT = 0;
+  function onText(key, value) {
+    var t = tpl();
+    (S.f[t.id] = S.f[t.id] || {})[key] = value;
+    save(); draw();
+    // Load extra letters (é, ł, ğ) as soon as they are typed.
+    clearTimeout(textT);
+    textT = setTimeout(function () {
+      if (/[^\u0000-ÿ -⁯]/.test(value)) Promise.all([document.fonts.load('600 40px Geist', value), document.fonts.load('500 40px Geist', value), document.fonts.load('700 40px Geist', value)]).then(draw, draw);
+    }, 120);
+  }
+  function solidOptions() {
+    var sel = $('#f-solid'); if (!sel) return;
+    var t = tpl(), v = vals(t), fd = t.fields.filter(function (x) { return x.key === 'solid'; })[0] || {}, from = fd.from || 'items';
+    var items = String(v[from] || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, from === 'players' ? 16 : 9);
+    var cur = String(Math.min(parseInt(v.solid, 10) || 1, Math.max(1, items.length)));
+    sel.innerHTML = '';
+    items.forEach(function (s, i) { sel.appendChild(el('option', { value: String(i + 1), text: (i + 1) + '. ' + s })); });
+    sel.value = cur;
+  }
+  function photoField(t, fd, w) {
+    var p = phState(t), row = el('div', { class: 'photos', role: 'group', 'aria-label': fd.label });
+    w.appendChild(el('span', { class: 'lab', text: fd.label }));
+    if (t.photo === 'optional') {
+      row.appendChild(el('button', { type: 'button', class: 'ph none', 'aria-pressed': String(p.i === -1), 'aria-label': 'No photo, use their initial',
+        html: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 11.5l7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+        onclick: function () { setPhoto(t, -1); } }));
+    }
+    PHOTOS.forEach(function (ph, i) {
+      row.appendChild(el('button', { type: 'button', class: 'ph', 'aria-pressed': String(p.i === i), 'aria-label': ph.alt, style: 'background-image:url("' + ph.th + '")', onclick: function () { setPhoto(t, i); } }));
+    });
+    if (uploads[t.id]) row.appendChild(el('button', { type: 'button', class: 'ph', 'aria-pressed': String(p.i === 'up'), 'aria-label': 'Your photo', style: 'background-image:url("' + uploads[t.id].url + '")', onclick: function () { setPhoto(t, 'up'); } }));
+    row.appendChild(el('button', { type: 'button', class: 'ph add', 'aria-label': 'Add your own photo', title: 'Add your own photo',
+      html: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      onclick: function () { $('#file').click(); } }));
+    w.appendChild(row);
+    if (p.i !== -1) {
+      var zoom = el('input', { type: 'range', min: '1', max: '2.5', step: '0.01', value: String(p.z || 1), 'aria-label': 'Zoom the photo' });
+      zoom.addEventListener('input', function () { phState(t).z = +zoom.value; save(); draw(); });
+      var bw = el('input', { type: 'checkbox' }); bw.checked = !!p.bw;
+      bw.addEventListener('change', function () { phState(t).bw = bw.checked; save(); draw(); });
+      w.appendChild(el('div', { class: 'ctl' }, [el('span', { text: 'Zoom' }), zoom]));
+      w.appendChild(el('div', { class: 'ctl' }, [el('label', { class: 'check' }, [bw, 'Black and white'])]));
+      w.appendChild(el('p', { class: 'hint', text: 'Drag the photo in the preview to move it. Your own photo stays on this device.' }));
+    }
+    return w;
+  }
+  function setPhoto(t, i) {
+    var p = phState(t);
+    p.i = i; p.x = 0; p.y = 0; p.z = 1;
+    save(); build(); draw();
+  }
+
+  /* ---------- bracket results ---------- */
+  function roundName(left, N) { return left === 1 ? 'Final' : left === 2 ? 'Semi-finals' : left === 3 ? 'Quarter-finals' : 'Round of ' + N; }
+  function results() {
+    var box = $('#results'), t = tpl(); if (!box || !t.tap) return;
+    var v = vals(t), M = C.tour.model(v), sig = JSON.stringify([v.players, v.wins]);
+    if (box.getAttribute('data-sig') === sig) return;
+    box.setAttribute('data-sig', sig); box.innerHTML = '';
+    var called = 0, total = 0;
+    for (var g = 0; g < M.G; g++) {
+      var rows = [];
+      for (var m = 0; m < M.rounds[g].length / 2; m++) {
+        var a = M.rounds[g][2 * m], b = M.rounds[g][2 * m + 1], r = M.res[g][m];
+        if (r.auto) continue;
+        total++; if (r.w >= 0) called++;
+        if (a < 0 || b < 0) continue;
+        var seg = el('div', { class: 'seg wide', role: 'group', 'aria-label': M.names[a] + ' against ' + M.names[b] });
+        [a, b].forEach(function (pi, s) {
+          var gg = g, p = 2 * m + s;
+          seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(r.w === s), title: M.names[pi] + ' won', onclick: function () { tapAt({ g: gg, p: p }); } }, [M.names[pi]]));
+        });
+        rows.push(seg);
+      }
+      if (rows.length) box.appendChild(el('div', {}, [el('h4', { text: roundName(M.G - g, M.N) })].concat(rows)));
+    }
+    if (!box.children.length) box.appendChild(el('p', { class: 'none', text: 'Add at least two players to start the draw.' }));
+    var champ = M.champ >= 0 ? M.names[M.champ] : null;
+    $('#resCount').textContent = champ ? champ + ' won it.' : called + ' of ' + total + ' matches called.';
+  }
+  function tapAt(hit) {
+    var t = tpl(); if (!t.tap) return false;
+    var patch = t.tap(vals(t), hit); if (!patch) return false;
+    var f = S.f[t.id] = S.f[t.id] || {};
+    Object.keys(patch).forEach(function (k) { f[k] = patch[k]; });
+    save(); draw();
+    return true;
+  }
+  function hitAt(q) {
+    var hs = last && last.hits; if (!hs) return null;
+    for (var i = 0; i < hs.length; i++) { var h = hs[i]; if (q.x >= h.x0 && q.x <= h.x1 && q.y >= h.y0 && q.y <= h.y1) return h; }
+    return null;
+  }
+
+  /* ---------- drag the photo ---------- */
+  var drag = null;
+  function toImage(e) { var r = cv.getBoundingClientRect(), F = C.FORMATS[fmtOf(tpl())]; return { x: (e.clientX - r.left) * F.w / r.width, y: (e.clientY - r.top) * F.h / r.height }; }
+  cv.addEventListener('pointerdown', function (e) {
+    var t = tpl();
+    if (t.tap && last) { var h = hitAt(toImage(e)); if (h && tapAt(h)) { e.preventDefault(); return; } }
+    if (!t.photo || !last || !last.photoAt) return;
+    var q = toImage(e), a = last.photoAt;
+    if ((q.x - a.x) * (q.x - a.x) + (q.y - a.y) * (q.y - a.y) > a.r * a.r) return;
+    var ph = photoFor(t); if (!ph) return;
+    var iw = ph.img.naturalWidth || ph.img.width, ih = ph.img.naturalHeight || ph.img.height, s = Math.max(2 * a.r / iw, 2 * a.r / ih) * (ph.z || 1);
+    drag = { id: e.pointerId, q: q, mx: (iw * s - 2 * a.r) / 2, my: (ih * s - 2 * a.r) / 2, p: phState(t), x0: phState(t).x, y0: phState(t).y };
+    cv.setPointerCapture(e.pointerId); cv.classList.add('grabbing'); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag && last) cv.classList.toggle('tap', !!(tpl().tap && e.pointerType === 'mouse' && hitAt(toImage(e))));
+    if (!drag || e.pointerId !== drag.id) return;
+    var q = toImage(e);
+    if (drag.mx > 0.5) drag.p.x = Math.max(-1, Math.min(1, drag.x0 - (q.x - drag.q.x) / drag.mx));
+    if (drag.my > 0.5) drag.p.y = Math.max(-1, Math.min(1, drag.y0 - (q.y - drag.q.y) / drag.my));
+    draw();
+  });
+  function endDrag() { if (drag) { drag = null; cv.classList.remove('grabbing'); save(); } }
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  $('#file').addEventListener('change', function () { upload(this.files[0]); this.value = ''; });
+  var stage = $('#stage');
+  stage.addEventListener('dragover', function (e) { if (!tpl().photo) return; e.preventDefault(); stage.classList.add('dragging'); });
+  stage.addEventListener('dragleave', function (e) { if (!stage.contains(e.relatedTarget)) stage.classList.remove('dragging'); });
+  stage.addEventListener('drop', function (e) { stage.classList.remove('dragging'); if (!tpl().photo) return; e.preventDefault(); upload(e.dataTransfer.files[0]); });
+
+  /* ---------- post it ---------- */
+  function render(fm) {
+    var t = tpl(), F = C.FORMATS[fm || fmtOf(t)], c = document.createElement('canvas');
+    c.width = F.w; c.height = F.h;
+    C.draw(c.getContext('2d'), spec(t, fm || fmtOf(t)), 1);
+    return c;
+  }
+  function blobOf(c) { return new Promise(function (res) { c.toBlob(function (b) { res(b); }, 'image/png'); }); }
+  function fileName(fm) {
+    var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return 'railbird-' + tpl().id + '-' + (FORMAT_LABEL[fm] || fm).toLowerCase().replace(/\s+/g, '-') + '-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.png';
+  }
+  function saveBlob(b, name) {
+    var a = el('a', { href: URL.createObjectURL(b), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function download() { var fm = fmtOf(tpl()); blobOf(render(fm)).then(function (b) { saveBlob(b, fileName(fm)); toast(SAVE_ONLY[tpl().id] ? 'Saved. ' + SAVE_ONLY[tpl().id] : 'Saved.'); }); }
+  function copy() {
+    if (!navigator.clipboard || !window.ClipboardItem) { download(); return; }
+    var p = blobOf(render());
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]).then(function () { toast('Image copied. Paste it into a post on X.'); }, function () { toast('Copy is blocked here. Downloading instead.'); download(); });
+  }
+  // A PNG as a File, made without waiting, so the share sheet still counts as the tap that asked for it.
+  function fileOf(c, name) {
+    var bin = atob(c.toDataURL('image/png').split(',')[1]), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new File([u], name, { type: 'image/png' });
+  }
+  function touch() { return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+  function intent(text) { return 'https://x.com/intent/tweet?text=' + encodeURIComponent(text); }
+  function openX(text) {
+    var w = window.open(intent(text), '_blank');
+    if (w) { try { w.opener = null; } catch (e) { /* cross-origin */ } return; }
+    var foot = $('#foot'); foot.textContent = 'Your browser kept X from opening. ';
+    foot.appendChild(el('a', { href: intent(text), target: '_blank', rel: 'noopener', text: 'Open X with your words' }));
+  }
+  function share() {
+    var t = tpl(), fm = fmtOf(t), text = wordsOf(t), c = render(fm), name = fileName(fm);
+    // Phones: the share sheet, with the image and the words. Pick X.
+    if (touch() && navigator.canShare) {
+      var file = fileOf(c, name);
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: text }).catch(function (e) {
+          if (e && e.name === 'AbortError') return;
+          saveBlob(file, name); toast('Saved the image. Add it to your post on X.');
+        });
+        return;
+      }
+    }
+    // Computers: copy the image, then open X with the words. Paste the image in.
+    var p = blobOf(c);
+    var copied = navigator.clipboard && window.ClipboardItem ? navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]) : Promise.reject(new Error('no clipboard'));
+    copied.then(function () {
+      openX(text); toast('Image copied. Paste it into the post on X.', 6000);
+    }, function () {
+      p.then(function (b) { saveBlob(b, name); openX(text); toast('Image saved. Add it to the post on X.', 6000); });
+    });
+  }
+  function postPanel() {
+    var t = tpl(), only = SAVE_ONLY[t.id];
+    $('#compose').hidden = !!only;
+    $('#share').hidden = !!only;
+    $('#post-t').textContent = only ? 'Save it' : 'Post it';
+    var dl = $('#download'); dl.classList.toggle('pri', !!only); dl.classList.toggle('sec', !only); dl.classList.toggle('lg', !!only);
+    $('.dl .row').classList.toggle('solo', !!only);
+    $('#copy').hidden = !!only || !(navigator.clipboard && window.ClipboardItem);
+    var ms = $('.mbar [data-act="share"]'), md = $('.mbar [data-act="download"]');
+    ms.hidden = !!only; md.textContent = only ? 'Download PNG' : 'Save'; md.classList.toggle('pri', !!only); md.classList.toggle('sec', !only);
+    $('#foot').textContent = only ? only
+      : touch() ? 'Post on X opens the share sheet with the image and your words. Pick X. If the words don’t come along, use Copy words and paste them.'
+      : 'Post on X copies the image and opens X with your words. Paste the image in, add the description, post.';
+  }
+  $('#share').addEventListener('click', share);
+  $('#download').addEventListener('click', download);
+  $('#copy').addEventListener('click', copy);
+  document.querySelectorAll('.mbar [data-act]').forEach(function (b) { b.addEventListener('click', b.getAttribute('data-act') === 'share' ? share : download); });
+  $('#reset').addEventListener('click', function () {
+    var t = tpl(); delete S.f[t.id]; delete S.seed[t.id]; delete S.ph[t.id]; delete S.words[t.id]; delete uploads[t.id];
+    save(); build(); draw(); toast('Back to the example. Write your own.');
+  });
+
+  var toastT = 0;
+  function toast(msg, ms) {
+    var tEl = $('#toast'); tEl.textContent = msg; tEl.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { tEl.classList.remove('on'); }, ms || 2600);
+  }
+
+  /* ---------- start ---------- */
+  var ro = new ResizeObserver(function () { draw(); });
+  ro.observe(wrap);
+  var gro = new ResizeObserver(function () { thumbs(); });
+  gro.observe($('#gallery'));
+  PHOTOS.slice(0, 2).forEach(function (p) { loadImg(p.src); });
+  var fontsReady = Promise.all(['400', '500', '600', '700'].map(function (w) { return document.fonts.load(w + ' 40px Geist'); }).concat([document.fonts.load('500 20px "Geist Mono"')]));
+  views();
+  build();
+  gallery();
+  fontsReady.then(function () { draw(); thumbs(); }, function () { draw(); thumbs(); });
+  document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', function () { draw(); thumbs(); });
+})();
+</script>
+</body>
+</html>

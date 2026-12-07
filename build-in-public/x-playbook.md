@@ -16,7 +16,7 @@ I can't create it for you because signup needs your email or phone and a captcha
 
 **Banner:** a green felt background with the text "Bet on the match you're watching". I can generate one if you want.
 
-**Profile picture:** an 8-ball. The landing page's favicon is a good base.
+**Profile picture:** an 8-ball. The landing page's favicon is a good base. Chalkboard (`/chalkboard/` on the landing page) makes the profile picture and the header in the sizes X wants.
 
 > [!NOTE]
 > Use your **personal** account for the first follow, so it doesn't look empty. Follow @Predict_PM_AMM and @JustSparkIdeas first, then pool and snooker accounts, then Solana builders.
@@ -75,7 +75,7 @@ Replace the bracketed parts with what actually happened that day.
 
 ## 6. Deploying the landing page (free, about 3 minutes)
 
-The page lives in the `landing` folder: `index.html` plus its fonts, images and video. Deploy the whole folder.
+The page lives in the `landing` folder: `index.html` plus its fonts, images and video. Deploy the whole folder. Chalkboard, the post tool in `landing/chalkboard/`, goes live with it at `/chalkboard/`.
 
 **Option A: Netlify Drop (fastest):** go to app.netlify.com/drop and drag the `landing` folder onto the page. You get a live URL immediately.
 
