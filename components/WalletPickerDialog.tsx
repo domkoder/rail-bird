@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -62,7 +62,14 @@ export function WalletPickerDialog({
 
   const [localError, setLocalError] = useState<string | null>(null);
   const [switchingTarget, setSwitchingTarget] = useState<WalletName | null>(null);
+  const [awaitingDisconnect, setAwaitingDisconnect] = useState(false);
   const sawConnectingRef = useRef(false);
+
+  const resetSwitchingState = useCallback(() => {
+    sawConnectingRef.current = false;
+    setAwaitingDisconnect(false);
+    setSwitchingTarget(null);
+  }, []);
 
   const availableWallets = useMemo(() => {
     const filtered = wallets.filter(
@@ -78,10 +85,25 @@ export function WalletPickerDialog({
     });
   }, [wallets]);
 
+  // Complete phase 2 of a switch once disconnect settles and `select` has a fresh adapter-free closure.
+  useEffect(() => {
+    if (!awaitingDisconnect || !switchingTarget) return;
+    if (connected || disconnecting || wallet !== null) return;
+
+    queueMicrotask(() => {
+      setAwaitingDisconnect(false);
+      select(switchingTarget);
+    });
+  }, [awaitingDisconnect, switchingTarget, connected, disconnecting, wallet, select]);
+
   // Observe WalletProvider's built-in connect lifecycle after select(targetName).
   useEffect(() => {
     if (!switchingTarget) {
       sawConnectingRef.current = false;
+      return;
+    }
+
+    if (awaitingDisconnect) {
       return;
     }
 
@@ -92,7 +114,7 @@ export function WalletPickerDialog({
 
     if (connected && wallet?.adapter.name === switchingTarget) {
       queueMicrotask(() => {
-        setSwitchingTarget(null);
+        resetSwitchingState();
         setLocalError(null);
         onOpenChange(false);
       });
@@ -100,31 +122,39 @@ export function WalletPickerDialog({
     }
 
     if (walletError || sawConnectingRef.current) {
-      sawConnectingRef.current = false;
       queueMicrotask(() => {
-        setSwitchingTarget(null);
+        resetSwitchingState();
       });
     }
-  }, [switchingTarget, connecting, connected, wallet, walletError, onOpenChange]);
+  }, [
+    awaitingDisconnect,
+    switchingTarget,
+    connecting,
+    connected,
+    wallet,
+    walletError,
+    onOpenChange,
+    resetSwitchingState,
+  ]);
 
   // Safety timeout so an unresponsive wallet extension popup can never leave the spinner stuck.
   useEffect(() => {
     if (!switchingTarget) return;
     const timer = window.setTimeout(() => {
-      sawConnectingRef.current = false;
-      setSwitchingTarget(null);
+      resetSwitchingState();
       setLocalError(
         `Timed out waiting for ${switchingTarget}. Check your wallet extension popup and try again.`,
       );
     }, WALLET_SWITCH_TIMEOUT_MS);
 
     return () => window.clearTimeout(timer);
-  }, [switchingTarget]);
+  }, [switchingTarget, resetSwitchingState]);
 
   async function handleSelectWallet(targetName: WalletName) {
     setLocalError(null);
     clearWalletError();
     sawConnectingRef.current = false;
+    setAwaitingDisconnect(false);
     setSwitchingTarget(targetName);
 
     const result = await executeWalletSwitch({
@@ -136,11 +166,13 @@ export function WalletPickerDialog({
       disconnect,
     });
 
-    if (result.outcome === "already-connected" || result.outcome === "connected") {
-      setSwitchingTarget(null);
+    if (result.outcome === "disconnected") {
+      setAwaitingDisconnect(true);
+    } else if (result.outcome === "already-connected" || result.outcome === "connected") {
+      resetSwitchingState();
       onOpenChange(false);
     } else if (result.outcome === "error") {
-      setSwitchingTarget(null);
+      resetSwitchingState();
       setLocalError(result.message);
     }
   }
@@ -148,8 +180,7 @@ export function WalletPickerDialog({
   async function handleDisconnect() {
     setLocalError(null);
     clearWalletError();
-    sawConnectingRef.current = false;
-    setSwitchingTarget(null);
+    resetSwitchingState();
     try {
       await disconnect();
       select(null);
@@ -167,8 +198,7 @@ export function WalletPickerDialog({
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          sawConnectingRef.current = false;
-          setSwitchingTarget(null);
+          resetSwitchingState();
           setLocalError(null);
           clearWalletError();
         }

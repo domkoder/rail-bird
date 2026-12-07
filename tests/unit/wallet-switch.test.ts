@@ -46,16 +46,9 @@ describe("executeWalletSwitch", () => {
     expect(disconnect).not.toHaveBeenCalled();
   });
 
-  it("awaits disconnect() before calling select(target) when switching from another connected wallet", async () => {
-    const order: string[] = [];
-    const disconnect = vi.fn(async () => {
-      order.push("disconnect:start");
-      await Promise.resolve();
-      order.push("disconnect:end");
-    });
-    const select = vi.fn((name: WalletName | null) => {
-      order.push(`select:${String(name)}`);
-    });
+  it("awaits disconnect() and returns disconnected without invoking the stale select closure", async () => {
+    const disconnect = vi.fn().mockResolvedValue(undefined);
+    const select = vi.fn();
     const connect = vi.fn();
 
     const result = await executeWalletSwitch({
@@ -67,8 +60,9 @@ describe("executeWalletSwitch", () => {
       disconnect,
     });
 
-    expect(result).toEqual({ outcome: "selecting", targetName: SOLFLARE });
-    expect(order).toEqual(["disconnect:start", "disconnect:end", "select:Solflare"]);
+    expect(result).toEqual({ outcome: "disconnected" });
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
     expect(connect).not.toHaveBeenCalled();
   });
 
@@ -86,7 +80,7 @@ describe("executeWalletSwitch", () => {
       disconnect,
     });
 
-    expect(result).toEqual({ outcome: "selecting", targetName: SOLFLARE });
+    expect(result).toEqual({ outcome: "selecting" });
     expect(select).toHaveBeenCalledWith(SOLFLARE);
     expect(disconnect).not.toHaveBeenCalled();
     expect(connect).not.toHaveBeenCalled();

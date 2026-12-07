@@ -12,18 +12,22 @@ export interface WalletSwitchInput {
 export type WalletSwitchResult =
   | { outcome: "already-connected" }
   | { outcome: "connected" }
-  | { outcome: "selecting"; targetName: WalletName }
+  | { outcome: "disconnected" }
+  | { outcome: "selecting" }
   | { outcome: "error"; message: string };
 
 /**
  * Coordinates switching or connecting a Solana Wallet Standard adapter when
  * `WalletProvider` has `autoConnect={true}` in Live Mode:
  * - Already connected to `targetName` -> no-op.
- * - Already selected (`currentWalletName === targetName`) but disconnected -> call `connect()` directly,
+ * - Connected to a different wallet -> `await disconnect()` ONLY and return
+ *   `"disconnected"` so the caller waits for React to re-render with a fresh
+ *   `select` closure (`adapter === null`) before calling `select(targetName)`.
+ *   This prevents `WalletProvider.changeWallet` from firing a second unawaited
+ *   `oldAdapter.disconnect()` that can race and clear `walletName`.
+ * - Disconnected with `targetName` already selected -> call `connect()` directly,
  *   because `WalletProvider.select(sameName)` is a no-op.
- * - Connected to a different wallet -> `await disconnect()` first so the old adapter's `disconnect`
- *   event finishes before `select(targetName)` triggers `WalletProvider`'s built-in connect flow.
- * - Disconnected with a different wallet selected -> `select(targetName)` directly.
+ * - Disconnected with another (or no) wallet selected -> call `select(targetName)`.
  */
 export async function executeWalletSwitch({
   targetName,
@@ -40,6 +44,7 @@ export async function executeWalletSwitch({
   try {
     if (connected) {
       await disconnect();
+      return { outcome: "disconnected" };
     }
 
     if (currentWalletName === targetName) {
@@ -48,7 +53,7 @@ export async function executeWalletSwitch({
     }
 
     select(targetName);
-    return { outcome: "selecting", targetName };
+    return { outcome: "selecting" };
   } catch (err) {
     return {
       outcome: "error",
