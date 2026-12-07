@@ -17,6 +17,9 @@ import type { PmAmmClient } from "@pm-amm/sdk";
 import { WalletProvider, useWallet } from "@solana/wallet-adapter-react";
 import type { Adapter, WalletError } from "@solana/wallet-adapter-base";
 import { ed25519 } from "@noble/curves/ed25519";
+import { LinkProvider } from "@astryxdesign/core/Link";
+import { AppLink } from "@/components/AppLink";
+import { readSessionNetwork, writeSessionNetwork } from "@/lib/network-session";
 import {
   exportBurnerSecretKey,
   fetchWalletBalances,
@@ -71,16 +74,21 @@ const RailBirdContext = createContext<RailBirdContextValue | null>(null);
 
 function RailBirdProviderInner({
   children,
+  network,
+  hasHydratedNetwork,
+  onNetworkChange,
   walletError,
   clearWalletError,
 }: {
   children: ReactNode;
+  network: NetworkId;
+  hasHydratedNetwork: boolean;
+  onNetworkChange: (next: NetworkId) => void;
   walletError: string | null;
   clearWalletError: () => void;
 }) {
   const walletAdapter = useWallet();
 
-  const [network, setNetworkState] = useState<NetworkId>("devnet");
   const [burnerKeypair, setBurnerKeypair] = useState<Keypair | null>(null);
   const [balanceState, setBalanceState] = useState<{
     network: NetworkId | null;
@@ -97,6 +105,7 @@ function RailBirdProviderInner({
 
   const autoFundedPubkeyRef = useRef<string | null>(null);
   const balanceReqIdRef = useRef(0);
+  const inFlightBalanceRef = useRef<Map<string, Promise<WalletBalances>>>(new Map());
   const networkRef = useRef<NetworkId>(network);
 
   useEffect(() => {
@@ -106,11 +115,20 @@ function RailBirdProviderInner({
   const networkConfig = useMemo(() => getNetworkConfig(network), [network]);
   const isPracticeMode = network === "devnet";
 
-  const publicKey = isPracticeMode
-    ? (burnerKeypair?.publicKey ?? null)
-    : walletAdapter.connected
-      ? (walletAdapter.publicKey ?? null)
-      : null;
+  const burnerPublicKey = useMemo(
+    () => burnerKeypair?.publicKey ?? null,
+    [burnerKeypair],
+  );
+
+  const publicKey = useMemo(
+    () =>
+      isPracticeMode
+        ? burnerPublicKey
+        : walletAdapter.connected
+          ? (walletAdapter.publicKey ?? null)
+          : null,
+    [burnerPublicKey, isPracticeMode, walletAdapter.connected, walletAdapter.publicKey],
+  );
 
   const isWalletConnected = isPracticeMode
     ? Boolean(burnerKeypair)
@@ -126,7 +144,7 @@ function RailBirdProviderInner({
       if (next === networkRef.current) return;
       networkRef.current = next;
       balanceReqIdRef.current += 1;
-      setNetworkState(next);
+      onNetworkChange(next);
       clearWalletError();
       if (next === "mainnet") {
         setFaucetNotice(null);
@@ -134,7 +152,7 @@ function RailBirdProviderInner({
         setIsWalletPickerOpen(false);
       }
     },
-    [clearWalletError],
+    [clearWalletError, onNetworkChange],
   );
 
   const openWalletPicker = useCallback(() => {
@@ -147,27 +165,40 @@ function RailBirdProviderInner({
   }, []);
 
   const loadBalancesFor = useCallback(
-    async (owner: PublicKey, targetNetwork: NetworkId): Promise<WalletBalances> => {
-      const reqId = ++balanceReqIdRef.current;
+    (owner: PublicKey, targetNetwork: NetworkId): Promise<WalletBalances> => {
       const ownerKey = owner.toBase58();
-      try {
-        const cfg = getNetworkConfig(targetNetwork);
-        const connection = createBrowserConnection(targetNetwork);
-        const next = await fetchWalletBalances(connection, owner, cfg.usdcMint);
-        if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
-          setBalanceState({ network: targetNetwork, walletKey: ownerKey, balances: next });
-        }
-        return next;
-      } catch {
-        if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
-          setBalanceState({
-            network: targetNetwork,
-            walletKey: ownerKey,
-            balances: { sol: 0, usdc: 0 },
-          });
-        }
-        return { sol: 0, usdc: 0 };
+      const dedupeKey = `${targetNetwork}:${ownerKey}`;
+      const existing = inFlightBalanceRef.current.get(dedupeKey);
+      if (existing) {
+        return existing;
       }
+
+      const reqId = ++balanceReqIdRef.current;
+      const promise = (async (): Promise<WalletBalances> => {
+        try {
+          const cfg = getNetworkConfig(targetNetwork);
+          const connection = createBrowserConnection(targetNetwork);
+          const next = await fetchWalletBalances(connection, owner, cfg.usdcMint);
+          if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
+            setBalanceState({ network: targetNetwork, walletKey: ownerKey, balances: next });
+          }
+          return next;
+        } catch {
+          if (balanceReqIdRef.current === reqId && networkRef.current === targetNetwork) {
+            setBalanceState({
+              network: targetNetwork,
+              walletKey: ownerKey,
+              balances: { sol: 0, usdc: 0 },
+            });
+          }
+          return { sol: 0, usdc: 0 };
+        } finally {
+          inFlightBalanceRef.current.delete(dedupeKey);
+        }
+      })();
+
+      inFlightBalanceRef.current.set(dedupeKey, promise);
+      return promise;
     },
     [],
   );
@@ -190,8 +221,11 @@ function RailBirdProviderInner({
     [loadBalancesFor],
   );
 
-  // Initialize Practice Mode burner wallet once on client mount and auto-fund if empty.
+  // Initialize Practice Mode burner wallet lazily once Practice Mode is active after session hydration.
   useEffect(() => {
+    if (!hasHydratedNetwork || network !== "devnet" || burnerKeypair) {
+      return;
+    }
     let cancelled = false;
     void (async () => {
       const { keypair, created } = loadOrCreateBurnerKeypair();
@@ -211,7 +245,7 @@ function RailBirdProviderInner({
     return () => {
       cancelled = true;
     };
-  }, [fundAndRefresh, loadBalancesFor]);
+  }, [burnerKeypair, fundAndRefresh, hasHydratedNetwork, loadBalancesFor, network]);
 
   // Reload balances whenever active network or active publicKey changes.
   const activePubkeyStr = publicKey?.toBase58() ?? null;
@@ -395,7 +429,23 @@ function RailBirdProviderInner({
 }
 
 export function RailBirdProvider({ children }: { children: ReactNode }) {
+  const [network, setNetworkState] = useState<NetworkId>("devnet");
+  const [hasHydratedNetwork, setHasHydratedNetwork] = useState(false);
   const [walletError, setWalletError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const persisted = readSessionNetwork();
+    // Hydrate tab-scoped mode after mount so SSR and initial client render stay identical.
+    queueMicrotask(() => {
+      setNetworkState(persisted);
+      setHasHydratedNetwork(true);
+    });
+  }, []);
+
+  const handleNetworkChange = useCallback((next: NetworkId) => {
+    writeSessionNetwork(next);
+    setNetworkState(next);
+  }, []);
 
   const handleWalletError = useCallback((error: WalletError) => {
     setWalletError(error.message || "Wallet action failed.");
@@ -406,18 +456,23 @@ export function RailBirdProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <WalletProvider
-      wallets={EMPTY_WALLET_ADAPTERS}
-      autoConnect={false}
-      onError={handleWalletError}
-    >
-      <RailBirdProviderInner
-        walletError={walletError}
-        clearWalletError={clearWalletError}
+    <LinkProvider component={AppLink}>
+      <WalletProvider
+        wallets={EMPTY_WALLET_ADAPTERS}
+        autoConnect={hasHydratedNetwork && network === "mainnet"}
+        onError={handleWalletError}
       >
-        {children}
-      </RailBirdProviderInner>
-    </WalletProvider>
+        <RailBirdProviderInner
+          network={network}
+          hasHydratedNetwork={hasHydratedNetwork}
+          onNetworkChange={handleNetworkChange}
+          walletError={walletError}
+          clearWalletError={clearWalletError}
+        >
+          {children}
+        </RailBirdProviderInner>
+      </WalletProvider>
+    </LinkProvider>
   );
 }
 

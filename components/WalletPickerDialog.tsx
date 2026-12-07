@@ -16,6 +16,9 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { useRailBird } from "./RailBirdProvider";
 import { LIVE_MODE_MAX_STAKE_USDC } from "@/lib/rail-lifecycle";
+import { executeWalletSwitch } from "@/lib/wallet-switch";
+
+const WALLET_SWITCH_TIMEOUT_MS = 15_000;
 
 function formatSol(value: number): string {
   return value.toFixed(3);
@@ -58,8 +61,8 @@ export function WalletPickerDialog({
   } = useWallet();
 
   const [localError, setLocalError] = useState<string | null>(null);
-  const [pendingWalletName, setPendingWalletName] = useState<WalletName | null>(null);
-  const pendingConnectRef = useRef<WalletName | null>(null);
+  const [switchingTarget, setSwitchingTarget] = useState<WalletName | null>(null);
+  const sawConnectingRef = useRef(false);
 
   const availableWallets = useMemo(() => {
     const filtered = wallets.filter(
@@ -75,64 +78,78 @@ export function WalletPickerDialog({
     });
   }, [wallets]);
 
-  // Complete connect() once select(name) updates the active wallet adapter.
+  // Observe WalletProvider's built-in connect lifecycle after select(targetName).
   useEffect(() => {
-    const targetName = pendingConnectRef.current;
-    if (!targetName) return;
-    if (wallet?.adapter.name !== targetName) return;
-    if (connected || connecting) return;
+    if (!switchingTarget) {
+      sawConnectingRef.current = false;
+      return;
+    }
 
-    pendingConnectRef.current = null;
-    void (async () => {
-      try {
-        await connect();
-        setPendingWalletName(null);
+    if (connecting) {
+      sawConnectingRef.current = true;
+      return;
+    }
+
+    if (connected && wallet?.adapter.name === switchingTarget) {
+      queueMicrotask(() => {
+        setSwitchingTarget(null);
         setLocalError(null);
         onOpenChange(false);
-      } catch (err) {
-        setPendingWalletName(null);
-        setLocalError(err instanceof Error ? err.message : "Failed to connect wallet.");
-      }
-    })();
-  }, [wallet, connected, connecting, connect, onOpenChange]);
+      });
+      return;
+    }
+
+    if (walletError || sawConnectingRef.current) {
+      sawConnectingRef.current = false;
+      queueMicrotask(() => {
+        setSwitchingTarget(null);
+      });
+    }
+  }, [switchingTarget, connecting, connected, wallet, walletError, onOpenChange]);
+
+  // Safety timeout so an unresponsive wallet extension popup can never leave the spinner stuck.
+  useEffect(() => {
+    if (!switchingTarget) return;
+    const timer = window.setTimeout(() => {
+      sawConnectingRef.current = false;
+      setSwitchingTarget(null);
+      setLocalError(
+        `Timed out waiting for ${switchingTarget}. Check your wallet extension popup and try again.`,
+      );
+    }, WALLET_SWITCH_TIMEOUT_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [switchingTarget]);
 
   async function handleSelectWallet(targetName: WalletName) {
     setLocalError(null);
     clearWalletError();
+    sawConnectingRef.current = false;
+    setSwitchingTarget(targetName);
 
-    if (connected && wallet?.adapter.name === targetName) {
+    const result = await executeWalletSwitch({
+      targetName,
+      currentWalletName: wallet?.adapter.name ?? null,
+      connected,
+      select,
+      connect,
+      disconnect,
+    });
+
+    if (result.outcome === "already-connected" || result.outcome === "connected") {
+      setSwitchingTarget(null);
       onOpenChange(false);
-      return;
-    }
-
-    setPendingWalletName(targetName);
-
-    try {
-      if (connected) {
-        await disconnect();
-      }
-
-      if (wallet?.adapter.name === targetName) {
-        await connect();
-        setPendingWalletName(null);
-        onOpenChange(false);
-        return;
-      }
-
-      pendingConnectRef.current = targetName;
-      select(targetName);
-    } catch (err) {
-      pendingConnectRef.current = null;
-      setPendingWalletName(null);
-      setLocalError(err instanceof Error ? err.message : "Failed to connect wallet.");
+    } else if (result.outcome === "error") {
+      setSwitchingTarget(null);
+      setLocalError(result.message);
     }
   }
 
   async function handleDisconnect() {
     setLocalError(null);
     clearWalletError();
-    pendingConnectRef.current = null;
-    setPendingWalletName(null);
+    sawConnectingRef.current = false;
+    setSwitchingTarget(null);
     try {
       await disconnect();
       select(null);
@@ -150,8 +167,8 @@ export function WalletPickerDialog({
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          pendingConnectRef.current = null;
-          setPendingWalletName(null);
+          sawConnectingRef.current = false;
+          setSwitchingTarget(null);
           setLocalError(null);
           clearWalletError();
         }
@@ -243,8 +260,8 @@ export function WalletPickerDialog({
                 const name = item.adapter.name;
                 const isCurrent = connected && wallet?.adapter.name === name;
                 const isConnectingThis =
-                  (connecting || pendingWalletName === name) &&
-                  (wallet?.adapter.name === name || pendingWalletName === name);
+                  switchingTarget === name || (connecting && wallet?.adapter.name === name);
+                const isBusy = Boolean(switchingTarget) || connecting || disconnecting;
 
                 return (
                   <ListItem
@@ -258,7 +275,7 @@ export function WalletPickerDialog({
                           : "Available"
                     }
                     isSelected={isCurrent}
-                    isDisabled={isConnectingThis || disconnecting}
+                    isDisabled={isBusy}
                     endContent={
                       isConnectingThis ? (
                         <Spinner size="sm" />

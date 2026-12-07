@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export default function AppRootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
-      <body>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <Theme theme={themes[defaultThemeSlug]} mode={themeModes[defaultThemeSlug] ?? "light"}>
           <RailBirdProvider>{children}</RailBirdProvider>
         </Theme>
