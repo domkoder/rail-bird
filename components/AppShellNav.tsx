@@ -109,6 +109,7 @@ export function AppShellNav() {
               href="/analytics"
               isSelected={pathname === "/analytics"}
             />
+            <TopNavItem label="Docs" href="/docs" isSelected={pathname === "/docs"} />
           </HStack>
         }
         endContent={
