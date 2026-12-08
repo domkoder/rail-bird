@@ -15,6 +15,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Table, type TableColumn } from "@astryxdesign/core/Table";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { AppShellNav } from "./AppShellNav";
+import { DocsGuideAdvancedSections } from "./DocsGuideAdvancedSections";
 import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { DOCS_SECTIONS, buildDocsHref } from "@/lib/docs-anchors";
 import { LIVE_MODE_MAX_STAKE_USDC } from "@/lib/rail-lifecycle";
@@ -397,68 +398,8 @@ export function DocsGuide() {
                   </VStack>
                 </Section>
 
-                {/* Sections 4-8 anchor shells (populated in full by ticket #17) */}
-                <Section padding={5}>
-                  <VStack gap={3}>
-                    <Heading level={2} id="rail-lifecycle" className="scroll-mt-20">
-                      4. How a Rail Works: Lifecycle, Opening Stakes &amp; Live Trades
-                    </Heading>
-                    <Heading level={3} id="live-trading" className="scroll-mt-20">
-                      Live Trades: Buy, Cash Out, Flip &amp; Redeem Pair
-                    </Heading>
-                    <Text color="secondary">
-                      Full lifecycle diagram, Opening Stake vs. Live Trade comparison, and worked
-                      payout example.
-                    </Text>
-                  </VStack>
-                </Section>
-
-                <Section padding={5}>
-                  <VStack gap={3}>
-                    <Heading level={2} id="trust-and-edge-cases" className="scroll-mt-20">
-                      5. Trust Model, Fees &amp; Edge Cases
-                    </Heading>
-                    <Text color="secondary">
-                      Resolver trust boundaries, Void &amp; Refund protection, and Solana-only
-                      fallback guarantees.
-                    </Text>
-                  </VStack>
-                </Section>
-
-                <Section padding={5}>
-                  <VStack gap={3}>
-                    <Heading level={2} id="hosts-and-streamers" className="scroll-mt-20">
-                      6. For Hosts, Organizers &amp; Streamers
-                    </Heading>
-                    <Text color="secondary">
-                      Creating a Rail, acting as a Resolver, and configuring the OBS Broadcast
-                      Overlay.
-                    </Text>
-                  </VStack>
-                </Section>
-
-                <Section padding={5}>
-                  <VStack gap={3}>
-                    <Heading level={2} id="analytics" className="scroll-mt-20">
-                      7. Protocol Analytics
-                    </Heading>
-                    <Text color="secondary">
-                      KPIs, Discipline Breakdown, Most Active Rails, Recent Recorded Live Trades,
-                      and Verified Resolver Track Record.
-                    </Text>
-                  </VStack>
-                </Section>
-
-                <Section padding={5}>
-                  <VStack gap={3}>
-                    <Heading level={2} id="glossary-and-faq" className="scroll-mt-20">
-                      8. Glossary &amp; FAQ
-                    </Heading>
-                    <Text color="secondary">
-                      Canonical RailBird terms and frequently asked questions.
-                    </Text>
-                  </VStack>
-                </Section>
+                {/* Sections 4-8 */}
+                <DocsGuideAdvancedSections />
               </VStack>
             </HStack>
           </VStack>

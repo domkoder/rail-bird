@@ -86,18 +86,31 @@ test.describe("/docs user documentation", () => {
     await desktopToc.getByRole("link", { name: /Board & Watch Parties/i }).click();
     await expect(page).toHaveURL(/\/docs#board-and-watch-parties$/);
 
-    // Sections 1-3 headings and #fair-odds sub-anchor are present
+    // All 8 sections and both sub-anchors are present
     await expect(page.locator("#quick-start")).toBeVisible();
     await expect(page.locator("#modes-and-wallets")).toBeVisible();
     await expect(page.locator("#board-and-watch-parties")).toBeVisible();
     await expect(page.locator("#fair-odds")).toBeVisible();
+    await expect(page.locator("#rail-lifecycle")).toBeVisible();
+    await expect(page.locator("#live-trading")).toBeVisible();
+    await expect(page.locator("#trust-and-edge-cases")).toBeVisible();
+    await expect(page.locator("#hosts-and-streamers")).toBeVisible();
+    await expect(page.locator("#analytics")).toBeVisible();
+    await expect(page.locator("#glossary-and-faq")).toBeVisible();
 
-    // Comparison tables render Practice Mode vs Live Mode and Verified vs Community Rails
+    // Comparison tables, lifecycle diagram, and worked payout example render cleanly
     await expect(page.getByText("$10 USDC").first()).toBeVisible();
     await expect(page.getByText("Verified Rail").first()).toBeVisible();
     await expect(page.getByText("Community Rail").first()).toBeVisible();
+    await expect(page.getByTestId("docs-lifecycle-diagram")).toBeVisible();
+    await expect(page.getByTestId("docs-worked-example")).toBeVisible();
+    await expect(page.getByText(/0\.5% \/ 1\.0% \/ 2\.0%/i)).toBeVisible();
+    await expect(page.getByText(/Single-Resolver Trust Boundary/i)).toBeVisible();
+    await expect(page.getByText(/OBS Broadcast Overlay Setup/i)).toBeVisible();
+    await expect(page.getByText(/pollMs/i)).toBeVisible();
+    await expect(page.getByText(/Verified Resolver Track Record/i)).toBeVisible();
 
-    // Collapsible "Under the Hood" callout starts collapsed and expands on click
+    // Collapsible "Under the Hood" callouts start collapsed and expand on click
     const underTheHoodTrigger = page.getByRole("button", {
       name: /Under the Hood: Solana Clusters & Browser Burner Storage/i,
     });
@@ -106,6 +119,15 @@ test.describe("/docs user documentation", () => {
     await underTheHoodTrigger.click();
     await expect(underTheHoodTrigger).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText(/Solana Devnet/i).first()).toBeVisible();
+
+    const protocolTrigger = page.getByRole("button", {
+      name: /Under the Hood: Bet Vault v2, pm-AMM & Server-Verified Enrichment/i,
+    });
+    await expect(protocolTrigger).toBeVisible();
+    await expect(protocolTrigger).toHaveAttribute("aria-expanded", "false");
+    await protocolTrigger.click();
+    await expect(protocolTrigger).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y/i)).toBeVisible();
   });
 
   test("renders compact mobile jump-to-section index on narrow screens", async ({ page }) => {
