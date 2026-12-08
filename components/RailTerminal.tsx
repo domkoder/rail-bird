@@ -29,6 +29,7 @@ import { ResolverControlPanel } from "./ResolverControlPanel";
 import { ScoreboardFairOddsCard } from "./ScoreboardFairOddsCard";
 import { StreamEmbedCard } from "./StreamEmbedCard";
 import { useRailBird } from "./RailBirdProvider";
+import { DOCS_CONTEXTUAL_LINKS } from "@/lib/docs-anchors";
 import {
   createReadOnlyClient,
   type NetworkId,
@@ -561,6 +562,14 @@ export function RailTerminal({ pda }: { pda: string }) {
                         status="warning"
                         title="Community Rail — Unverified Resolver"
                         description={`This permissionless Rail is resolved by ${formatShortKey(resolverPubkey)}, who is not a RailBird Verified Resolver. Only stake with a Resolver you trust.`}
+                        endContent={
+                          <Link
+                            href={DOCS_CONTEXTUAL_LINKS.communityRailWarning.href}
+                            type="supporting"
+                          >
+                            {DOCS_CONTEXTUAL_LINKS.communityRailWarning.label}
+                          </Link>
+                        }
                       />
                     ) : null}
 
@@ -716,6 +725,14 @@ export function RailTerminal({ pda }: { pda: string }) {
                             status="info"
                             title="Opening Stakes remain locked until settlement"
                             description="Opening Stakes seed initial odds and live liquidity. They stay locked in escrow until final settlement and earn a pro-rata share of live trading fees."
+                            endContent={
+                              <Link
+                                href={DOCS_CONTEXTUAL_LINKS.openingStakeLockup.href}
+                                type="supporting"
+                              >
+                                {DOCS_CONTEXTUAL_LINKS.openingStakeLockup.label}
+                              </Link>
+                            }
                           />
 
                           <VStack gap={2}>

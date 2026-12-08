@@ -10,6 +10,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
+import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { Button } from "@astryxdesign/core/Button";
@@ -21,6 +22,7 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { AppShellNav } from "./AppShellNav";
 import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
+import { DOCS_CONTEXTUAL_LINKS } from "@/lib/docs-anchors";
 import { PRACTICE_TOPUP_TARGET_SOL } from "@/lib/network-constants";
 import { DISCIPLINES, previewRailBirdName, type Discipline } from "@/lib/match-format";
 import {
@@ -276,7 +278,12 @@ export function CreateRailForm() {
                   prediction market on Solana in seconds.
                 </Text>
               </VStack>
-              <Button label="Back to Main Board" variant="ghost" href="/" />
+              <HStack gap={3} align="center" wrap="wrap">
+                <Link href={DOCS_CONTEXTUAL_LINKS.createRailForm.href} type="supporting">
+                  {DOCS_CONTEXTUAL_LINKS.createRailForm.label}
+                </Link>
+                <Button label="Back to Main Board" variant="ghost" href="/" />
+              </HStack>
             </HStack>
 
             <LiveModeDisclosureBanner />

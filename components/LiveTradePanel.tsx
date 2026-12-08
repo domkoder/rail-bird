@@ -6,6 +6,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
+import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { Button } from "@astryxdesign/core/Button";
@@ -13,6 +14,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Divider } from "@astryxdesign/core/Divider";
+import { DOCS_CONTEXTUAL_LINKS } from "@/lib/docs-anchors";
 import {
   DEFAULT_SLIPPAGE_BPS,
   SLIPPAGE_PRESETS_BPS,
@@ -153,11 +155,16 @@ export function LiveTradePanel({
       <VStack gap={4}>
         <HStack justify="between" align="center" wrap="wrap" gap={2}>
           <Heading level={2}>Phase 3 · Live Trading Active</Heading>
-          <Token
-            label={mode === "flip" || mode === "redeem" ? "0% Fee" : "2% USDC-Leg Fee"}
-            size="sm"
-            color={mode === "flip" || mode === "redeem" ? "green" : "blue"}
-          />
+          <HStack gap={2} align="center" wrap="wrap">
+            <Token
+              label={mode === "flip" || mode === "redeem" ? "0% Fee" : "2% USDC-Leg Fee"}
+              size="sm"
+              color={mode === "flip" || mode === "redeem" ? "green" : "blue"}
+            />
+            <Link href={DOCS_CONTEXTUAL_LINKS.liveTradePanel.href} type="supporting">
+              {DOCS_CONTEXTUAL_LINKS.liveTradePanel.label}
+            </Link>
+          </HStack>
         </HStack>
 
         <SegmentedControl

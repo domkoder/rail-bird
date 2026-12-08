@@ -5,10 +5,12 @@ import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Heading } from "@astryxdesign/core/Heading";
+import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { Divider } from "@astryxdesign/core/Divider";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { DOCS_CONTEXTUAL_LINKS } from "@/lib/docs-anchors";
 import type { RailMetadata } from "@/lib/enrichment";
 import { hasLiveFrameScore } from "@/lib/enrichment";
 import {
@@ -127,9 +129,14 @@ export function ScoreboardFairOddsCard({
             <Divider />
             <VStack gap={2}>
               <HStack justify="between" align="center" wrap="wrap" gap={2}>
-                <Text type="label" weight="semibold">
-                  Score-Implied Fair Odds
-                </Text>
+                <HStack gap={2} align="center" wrap="wrap">
+                  <Text type="label" weight="semibold">
+                    Score-Implied Fair Odds
+                  </Text>
+                  <Link href={DOCS_CONTEXTUAL_LINKS.fairOddsCard.href} type="supporting">
+                    {DOCS_CONTEXTUAL_LINKS.fairOddsCard.label}
+                  </Link>
+                </HStack>
                 <Text type="supporting" color="secondary">
                   {playerA} {fairOdds.fairPctA}% · {playerB} {fairOdds.fairPctB}%
                 </Text>

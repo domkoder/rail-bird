@@ -24,6 +24,7 @@ import { Token } from "@astryxdesign/core/Token";
 import { AppShellNav } from "./AppShellNav";
 import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
 import { useRailBird } from "./RailBirdProvider";
+import { DOCS_CONTEXTUAL_LINKS } from "@/lib/docs-anchors";
 import { aggregateAnalytics } from "@/lib/analytics";
 import { createReadOnlyClient, type NetworkId } from "@/lib/solana-config";
 import { formatUsdAmount, tokenColorForTone } from "@/lib/ui-format";
@@ -280,6 +281,11 @@ export function MainBoard() {
                 status="warning"
                 title="Community Rails — Verify Resolver Before Staking"
                 description="Permissionless Rails are settled by unverified Resolver keys. Verify who controls the Resolver key before placing an Opening Stake or Live Trade."
+                endContent={
+                  <Link href={DOCS_CONTEXTUAL_LINKS.communityRailWarning.href} type="supporting">
+                    {DOCS_CONTEXTUAL_LINKS.communityRailWarning.label}
+                  </Link>
+                }
               />
             ) : null}
 
