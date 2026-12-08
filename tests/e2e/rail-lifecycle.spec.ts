@@ -553,7 +553,7 @@ test("Phase 2: Community Rail warning, Launch Live Trading (creator/Resolver) & 
   expect(state.txCount).toBe(2);
 });
 
-test("Phase 4: Resolve Winner (Resolver-only), Settle Pool, and Claim Payout (Opening Stakes + Outcome Shares)", async ({
+test("Phase 4: Resolve Winner (Resolver-only), Settle Rail, and Claim Payout (Opening Stakes + Outcome Shares)", async ({
   page,
 }) => {
   const client = createSdkClient();
@@ -689,10 +689,10 @@ test("Phase 4: Resolve Winner (Resolver-only), Settle Pool, and Claim Payout (Op
   await page.getByRole("button", { name: /Resolve Winner: Mark Selby/i }).click();
   await expect(page.getByText("Declared Mark Selby as the Match winner.")).toBeVisible();
 
-  // 2. Settle Pool (permissionless)
-  await expect(page.getByRole("heading", { name: "Phase 4 · Settle Pool" })).toBeVisible();
-  await page.getByRole("button", { name: "Settle Pool" }).click();
-  await expect(page.getByText(/Pool settled/i)).toBeVisible();
+  // 2. Settle Rail (permissionless)
+  await expect(page.getByRole("heading", { name: "Phase 4 · Settle Rail" })).toBeVisible();
+  await page.getByRole("button", { name: "Settle Rail" }).click();
+  await expect(page.getByText(/Rail settled\. Opening Stake payouts/i)).toBeVisible();
 
   // 3. Claim Opening Stake Payout ($27.00 mUSDC) & Claim Outcome Share Payout ($15.00 mUSDC)
   await expect(page.getByRole("heading", { name: "Phase 4 · Claim Payout" })).toBeVisible();

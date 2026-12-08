@@ -393,9 +393,9 @@ export function RailTerminal({ pda }: { pda: string }) {
 
   async function handleSettlePool() {
     await runTxAction(
-      "Settling Pool…",
+      "Settling Rail…",
       (client, vaultPda) => client.send.settleBetVault(vaultPda),
-      "Pool settled. Opening Stake payouts are now unlocked for claiming.",
+      "Rail settled. Opening Stake payouts are now unlocked for claiming.",
     );
   }
 
@@ -473,7 +473,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                 <HStack gap={3} align="center" justify="center" padding={6}>
                   <Spinner size="md" />
                   <Text color="secondary">
-                    Loading Rail state from Solana {networkConfig.clusterLabel}…
+                    Loading Rail state in {networkConfig.label}…
                   </Text>
                 </HStack>
               </Card>
@@ -486,7 +486,7 @@ export function RailTerminal({ pda }: { pda: string }) {
             ) : fetchState.notFound || !detail || !actions ? (
               <EmptyState
                 title="Rail not found on-chain"
-                description={`No Rail account exists at ${pda} on Solana ${networkConfig.clusterLabel}.`}
+                description={`No Rail account exists at ${pda} in ${networkConfig.label}.`}
                 actions={<Button label="Return to Main Board" variant="primary" href="/" />}
               />
             ) : (
@@ -810,8 +810,8 @@ export function RailTerminal({ pda }: { pda: string }) {
                           <Text color="secondary">
                             The Opening Stakes window has closed and the minimum pot of{" "}
                             {formatUsdc(detail.minTotalUsdc, networkConfig.usdcSymbol)} is met
-                            with stakes on both players. Launch Live Trading to open the dynamic
-                            live odds pool.
+                            with stakes on both players. Launch Live Trading to open live
+                            Outcome Share trading.
                           </Text>
 
                           {!actions.canLaunch && actions.launchDisabledReason ? (
@@ -952,14 +952,14 @@ export function RailTerminal({ pda }: { pda: string }) {
                     {actions.phase === "awaiting-settlement" ? (
                       <Card>
                         <VStack gap={4}>
-                          <Heading level={2}>Phase 4 · Settle Pool</Heading>
+                          <Heading level={2}>Phase 4 · Settle Rail</Heading>
                           <Banner
                             status="success"
                             title={`Winner Declared: ${winnerLabel ?? "Resolved"}`}
-                            description="Anyone can trigger Settle Pool to withdraw live pool liquidity and accrued trading fees back into escrow so Opening Stake winners can claim."
+                            description="Anyone can trigger Settle Rail to withdraw live trading liquidity and accrued trading fees back into escrow so Opening Stake winners can claim."
                           />
                           <Button
-                            label={submitLabel("Settle Pool")}
+                            label={submitLabel("Settle Rail")}
                             variant="primary"
                             isDisabled={!actions.canSettle || isSubmitting}
                             onClick={() => void handleSettlePool()}
@@ -985,7 +985,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                             <Banner
                               status="success"
                               title={`Rail Settled · ${winnerLabel ?? "Winner"} Won`}
-                              description={`Final Opening Stake payout pool: ${formatUsdc(detail.payoutPoolUsdc, networkConfig.usdcSymbol)}.`}
+                              description={`Final Opening Stake payout: ${formatUsdc(detail.payoutPoolUsdc, networkConfig.usdcSymbol)}.`}
                             />
                           ) : null}
 
@@ -1215,7 +1215,7 @@ export function RailTerminal({ pda }: { pda: string }) {
                         <Heading level={3}>Rail Escrow Details</Heading>
                         <HStack justify="between" align="center">
                           <Text type="supporting" color="secondary">
-                            Rail PDA
+                            Rail Escrow Address
                           </Text>
                           <Text type="code">{formatShortKey(detail.pda)}</Text>
                         </HStack>

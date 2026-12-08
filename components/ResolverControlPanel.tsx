@@ -176,7 +176,7 @@ export function ResolverControlPanel({
       <VStack gap={4}>
         <HStack justify="between" align="center" wrap="wrap" gap={2}>
           <Heading level={2}>Resolver Control Panel</Heading>
-          <Token label="Signed ed25519" size="sm" color="purple" />
+          <Token label="Verified by Resolver Signature" size="sm" color="purple" />
         </HStack>
 
         <Text type="supporting" color="secondary">

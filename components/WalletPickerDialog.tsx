@@ -233,7 +233,11 @@ export function WalletPickerDialog({
                 <Token label="Connected" size="sm" color="green" />
               </HStack>
               <Token
-                label={signMessage ? "signMessage Ready" : "No signMessage"}
+                label={
+                  signMessage
+                    ? "Resolver Scoring Ready"
+                    : "Trading Only (No Message Signing)"
+                }
                 size="sm"
                 color={signMessage ? "purple" : "orange"}
               />

@@ -185,7 +185,7 @@ export function MainBoard() {
                 <HStack gap={2} align="center" wrap="wrap">
                   <Heading level={1}>Cue-Sports Main Board</Heading>
                   <Token
-                    label={`${networkConfig.clusterLabel} · ${networkConfig.usdcSymbol}`}
+                    label={`${networkConfig.label} · ${networkConfig.usdcSymbol}`}
                     size="sm"
                     color={isPracticeMode ? "blue" : "orange"}
                   />
@@ -364,8 +364,8 @@ export function MainBoard() {
                     hasActiveFilters
                       ? "No Rails match these filters"
                       : activeTier === "verified"
-                        ? `No Verified Rails found on ${networkConfig.clusterLabel}`
-                        : `No Community Rails found on ${networkConfig.clusterLabel}`
+                        ? `No Verified Rails found in ${networkConfig.label}`
+                        : `No Community Rails found in ${networkConfig.label}`
                   }
                   description={
                     hasActiveFilters

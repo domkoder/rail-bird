@@ -203,7 +203,7 @@ export function AppShellNav() {
         <VStack gap={4}>
           <DialogHeader
             title="Practice Mode Burner Wallet"
-            subtitle="Play-money Devnet keypair stored locally in your browser."
+            subtitle="Play-money Practice Mode keypair stored locally in your browser."
             onOpenChange={setIsBurnerDialogOpen}
           />
 

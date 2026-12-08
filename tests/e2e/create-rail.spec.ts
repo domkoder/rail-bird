@@ -172,11 +172,11 @@ test("Create Rail supports presets, 64-byte validation, Advanced overrides, auto
   const playerAInput = page.getByLabel("Player A");
   await playerAInput.fill("Alexander Superlongname-Championship-Finalist");
   await expect(page.getByText(/max 64/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create Rail on Devnet" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Create Rail in Practice Mode" })).toBeDisabled();
 
   // Restore valid name
   await playerAInput.fill("Ronnie O'Sullivan");
-  await expect(page.getByRole("button", { name: "Create Rail on Devnet" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Create Rail in Practice Mode" })).toBeEnabled();
 
   // 4. Toggle Advanced protocol overrides and adjust AMM Liquidity Slice
   await page.getByRole("switch", { name: /Advanced protocol overrides/i }).click();
@@ -191,7 +191,7 @@ test("Create Rail supports presets, 64-byte validation, Advanced overrides, auto
   await page.getByLabel(/Venue/i).fill("York Barbican");
 
   // 6. Submit -> auto Practice SOL top-up + signed metadata + redirect to /rail/[pda]
-  await page.getByRole("button", { name: "Create Rail on Devnet" }).click();
+  await page.getByRole("button", { name: "Create Rail in Practice Mode" }).click();
 
   await page.waitForURL(/\/rail\/[1-9A-HJ-NP-Za-km-z]{32,44}$/);
   await expect(page.getByRole("button", { name: "Share & QR" })).toBeVisible();

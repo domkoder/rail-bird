@@ -183,7 +183,7 @@ export function CreateRailForm() {
     try {
       // 1. Automatic Practice Mode SOL top-up when below 0.08 SOL rent threshold
       if (isPracticeMode && balances.sol < PRACTICE_TOPUP_TARGET_SOL) {
-        setProgressMessage("Topping up Practice Mode Devnet SOL for Rail rent…");
+        setProgressMessage("Topping up Practice Mode SOL for Rail rent…");
         const topupRes = await fetch("/api/practice-topup", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -266,7 +266,7 @@ export function CreateRailForm() {
                 <HStack gap={2} align="center" wrap="wrap">
                   <Heading level={1}>Create a Rail</Heading>
                   <Token
-                    label={`${networkConfig.clusterLabel} · ${networkConfig.usdcSymbol}`}
+                    label={`${networkConfig.label} · ${networkConfig.usdcSymbol}`}
                     size="sm"
                     color={isPracticeMode ? "blue" : "orange"}
                   />
@@ -497,8 +497,8 @@ export function CreateRailForm() {
                 <HStack gap={3} align="center" justify="between" wrap="wrap">
                   <Text type="supporting" color="secondary">
                     {isPracticeMode
-                      ? "Practice Mode automatically tops up your Devnet SOL to 0.08 SOL if needed for account rent."
-                      : "Live Mode requires a connected Solana Mainnet wallet."}
+                      ? "Practice Mode automatically tops up your play-money SOL to 0.08 SOL if needed for account rent."
+                      : "Live Mode requires a connected Solana browser wallet."}
                   </Text>
                   {!isPracticeMode && !isWalletConnected ? (
                     <Button
@@ -511,7 +511,7 @@ export function CreateRailForm() {
                       label={
                         isSubmitting
                           ? "Creating Rail…"
-                          : `Create Rail on ${networkConfig.clusterLabel}`
+                          : `Create Rail in ${networkConfig.label}`
                       }
                       variant="primary"
                       isDisabled={

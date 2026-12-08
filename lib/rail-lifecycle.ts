@@ -129,7 +129,7 @@ export function deriveRailActions(input: RailLifecycleStateInput): RailActionEli
   } else if (input.launched) {
     if (input.marketResolved) {
       phase = "awaiting-settlement";
-      phaseLabel = "Awaiting Pool Settlement";
+      phaseLabel = "Awaiting Settlement";
       phaseTone = "warning";
     } else if (input.now >= input.marketEndTs) {
       phase = "awaiting-resolution";

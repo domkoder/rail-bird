@@ -612,7 +612,7 @@ test("toggles Practice Mode <-> Live Mode with disclosure banner, Wallet Standar
   // 4. Re-open modal, verify signMessage readiness, and switch to Solflare
   await phantomNavBtn.click();
   await expect(page.getByRole("heading", { name: "Live Mode Wallet" })).toBeVisible();
-  await expect(page.getByText("signMessage Ready")).toBeVisible();
+  await expect(page.getByText("Resolver Scoring Ready")).toBeVisible();
   await page.getByText("Solflare", { exact: true }).click();
   const solflareNavBtn = page
     .getByRole("navigation")

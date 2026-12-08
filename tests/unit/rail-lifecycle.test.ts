@@ -190,6 +190,7 @@ describe("deriveRailActions", () => {
       }),
     );
     expect(awaitingSettle.phase).toBe("awaiting-settlement");
+    expect(awaitingSettle.phaseLabel).toBe("Awaiting Settlement");
     expect(awaitingSettle.canSettle).toBe(true);
     expect(awaitingSettle.canResolve).toBe(false);
     expect(awaitingSettle.canVoid).toBe(false);

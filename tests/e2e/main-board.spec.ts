@@ -401,7 +401,7 @@ test("renders cleanly from Solana alone when Supabase enrichment is unavailable"
 
   // Default Verified Rails tab degrades cleanly and points user to live on-chain Community Rails
   await expect(
-    page.getByRole("heading", { name: "No Verified Rails found on Devnet" }),
+    page.getByRole("heading", { name: "No Verified Rails found in Practice Mode" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "View Community Rails (2)" }).click();
 
