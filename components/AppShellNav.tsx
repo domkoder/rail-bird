@@ -100,7 +100,26 @@ export function AppShellNav() {
     <>
       <TopNav
         label="RailBird navigation"
-        heading={<TopNavHeading heading="RailBird" headingHref="/" />}
+        heading={
+          <TopNavHeading
+            logo={
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="-20 -10 40 37.32"
+                width={22}
+                height={20}
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M-10.00 0.00a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM-20.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0ZM0.00 17.32a10.00 10.00 0 1 0 20.00 0a10.00 10.00 0 1 0 -20.00 0Z"
+                />
+              </svg>
+            }
+            heading="RailBird"
+            headingHref="/"
+          />
+        }
         startContent={
           <HStack gap={1} align="center">
             <TopNavItem label="Main Board" href="/" isSelected={pathname === "/"} />
