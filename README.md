@@ -3,6 +3,7 @@
 Live, escrowed prediction markets for head-to-head cue sports on Solana. Spectators can place **Opening Stakes** before break-off, execute **Live Trades** (Buy, Cash Out, and 0%-fee Flip of **Outcome Shares**) as frames unfold, watch embedded livestreams alongside live frame scoreboards and Score-Implied Fair Odds, embed chromeless OBS overlays, and inspect protocol metrics.
 
 - **Live App:** [rail-bird-mocha.vercel.app](https://rail-bird-mocha.vercel.app/)
+- **Landing Page:** [rail-bird-landing.vercel.app](https://rail-bird-landing.vercel.app/)
 - **X:** [@railbird_b](https://x.com/railbird_b)
 - **Repository:** [github.com/domkoder/rail-bird](https://github.com/domkoder/rail-bird)
 

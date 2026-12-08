@@ -15,8 +15,14 @@ describe("Release wiring & flagship seed (#11)", () => {
     expect(linksLiteral).toContain('demo:"https://rail-bird-mocha.vercel.app/"');
     expect(linksLiteral).toContain('x:"https://x.com/railbird_b"');
     expect(linksLiteral).toContain('repo:"https://github.com/domkoder/rail-bird"');
-    expect(html).toContain('href="https://railbird-chalkboard-gamma.vercel.app/"');
-    expect(html).not.toContain('href="chalkboard/"');
+    expect(html).toContain(
+      '<meta property="og:url" content="https://rail-bird-landing.vercel.app/">',
+    );
+    expect(html).toContain(
+      '<meta property="og:image" content="https://rail-bird-landing.vercel.app/og.png">',
+    );
+    expect(html).toContain('href="chalkboard/"');
+    expect(html).not.toContain("railbird-chalkboard-gamma.vercel.app");
     expect(html).not.toContain('<p class="soon">Coming soon</p>');
   });
 
