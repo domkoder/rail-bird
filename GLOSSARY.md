@@ -24,6 +24,26 @@ _Avoid_: YES/NO token, ticket, chip
 Buying, selling, or flipping **Outcome Shares** on a **Rail** while the **Match** is underway.
 _Avoid_: Bet, commit, wager
 
+**Flip**:
+A **Live Trade** that swaps **Outcome Shares** directly from one player to the other on a **Rail** without first cashing out to collateral.
+_Avoid_: Switch, reverse bet, cross-swap
+
+**Redeem Pair**:
+Exchanging equal amounts of both players' **Outcome Shares** on a **Rail** for their combined full-payout collateral before final settlement.
+_Avoid_: Merge, burn pair, cancel shares
+
+**Score-Implied Fair Odds**:
+The theoretical win probability implied by the live frame score of a race-format **Match**, used as a benchmark against a **Rail**'s live odds.
+_Avoid_: Model odds, expected price, true odds
+
+**Void & Refund**:
+The permissionless cancellation of a **Rail** that unlocks pro-rata refunds of **Opening Stakes** when its **Resolver** fails to declare a winner within the void grace window.
+_Avoid_: Force cancel, timeout slash, emergency withdraw
+
+**Broadcast Overlay**:
+A live, chromeless status display for a **Rail** showing the **Match** score, live odds, escrowed collateral, and a scannable link for stream viewers.
+_Avoid_: Stream widget, OBS HUD, ticker
+
 **Resolver**:
 The single designated party authorized to declare the winning player of a **Rail** once its **Match** finishes.
 _Avoid_: Oracle, admin, host
