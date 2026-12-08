@@ -80,10 +80,10 @@ yarn typecheck            # TypeScript check (tsc --noEmit)
 yarn lint                 # ESLint
 yarn test                 # Vitest unit & route integration suite
 yarn test:e2e             # Playwright E2E suite (board, terminal, overlay, analytics, Live Mode)
-yarn quickstart:devnet    # Live Solana Devnet CLI smoke test (@pm-amm/sdk create, commit, launch, swap)
-yarn smoke:enrichment     # Verify live Supabase enrichment (degraded: false) against a running dev server
-yarn build                # Production Next.js build
-yarn astryx doctor --built # Astryx component & theme compliance check
+yarn quickstart:devnet       # Live Solana Devnet CLI smoke test (@pm-amm/sdk createBetVault + betCommit)
+yarn smoke:enrichment        # Verify live Supabase enrichment (degraded: false) against a running dev server
+yarn build                   # Production Next.js build
+yarn astryx doctor --built app # Astryx component & theme compliance check
 ```
 
 ## Static Landing Page & Chalkboard

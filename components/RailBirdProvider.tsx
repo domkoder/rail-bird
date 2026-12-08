@@ -221,7 +221,6 @@ function RailBirdProviderInner({
     [loadBalancesFor],
   );
 
-  // Initialize Practice Mode burner wallet lazily once Practice Mode is active after session hydration.
   // Initialize Practice Mode burner wallet once Devnet is active (lazy if the
   // session started in Live Mode), then auto-fund play-money balances once.
   const burnerInitStartedRef = useRef(false);
