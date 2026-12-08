@@ -25,11 +25,70 @@ function createSdkClient(): PmAmmClient {
   );
 }
 
-async function stubShellNetworkCalls(page: Page) {
+async function stubShellNetworkCalls(
+  page: Page,
+  accountMap: Record<string, { data: string; owner: string }> = {},
+) {
   await page.route("**/api/rpc/**", async (route) => {
-    const body = route.request().postDataJSON() as { id?: number; method?: string } | null;
+    const body = route.request().postDataJSON() as {
+      id?: number;
+      method?: string;
+      params?: unknown[];
+    } | null;
     const id = body?.id ?? 1;
     const method = body?.method ?? "";
+
+    if (method === "getAccountInfo") {
+      const pubkey = String(body?.params?.[0] ?? "");
+      const hit = accountMap[pubkey];
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            context: { slot: 1 },
+            value: hit
+              ? {
+                  data: [hit.data, "base64"],
+                  executable: false,
+                  lamports: 1_000_000,
+                  owner: hit.owner,
+                  rentEpoch: 0,
+                }
+              : null,
+          },
+        }),
+      });
+      return;
+    }
+
+    if (method === "getMultipleAccounts") {
+      const pubkeys = (body?.params?.[0] as string[]) ?? [];
+      const values = pubkeys.map((pk) => {
+        const hit = accountMap[pk];
+        return hit
+          ? {
+              data: [hit.data, "base64"],
+              executable: false,
+              lamports: 1_000_000,
+              owner: hit.owner,
+              rentEpoch: 0,
+            }
+          : null;
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id,
+          result: { context: { slot: 1 }, value: values },
+        }),
+      });
+      return;
+    }
 
     if (method === "getBalance") {
       await route.fulfill({
@@ -321,90 +380,7 @@ test.describe("/docs user documentation", () => {
       [marketPda.toBase58()]: { data: marketB64, owner: PROGRAM_ID_STR },
     };
 
-    await page.route("**/api/rpc/**", async (route) => {
-      const body = route.request().postDataJSON() as {
-        id?: number;
-        method?: string;
-        params?: unknown[];
-      } | null;
-      const id = body?.id ?? 1;
-      const method = body?.method ?? "";
-
-      if (method === "getAccountInfo") {
-        const pubkey = String(body?.params?.[0] ?? "");
-        const hit = accountMap[pubkey];
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id,
-            result: {
-              context: { slot: 1 },
-              value: hit
-                ? {
-                    data: [hit.data, "base64"],
-                    executable: false,
-                    lamports: 1_000_000,
-                    owner: hit.owner,
-                    rentEpoch: 0,
-                  }
-                : null,
-            },
-          }),
-        });
-        return;
-      }
-
-      if (method === "getMultipleAccounts") {
-        const pubkeys = (body?.params?.[0] as string[]) ?? [];
-        const values = pubkeys.map((pk) => {
-          const hit = accountMap[pk];
-          return hit
-            ? {
-                data: [hit.data, "base64"],
-                executable: false,
-                lamports: 1_000_000,
-                owner: hit.owner,
-                rentEpoch: 0,
-              }
-            : null;
-        });
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id,
-            result: { context: { slot: 1 }, value: values },
-          }),
-        });
-        return;
-      }
-
-      if (method === "getBalance") {
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ jsonrpc: "2.0", id, result: { context: { slot: 1 }, value: 0 } }),
-        });
-        return;
-      }
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ jsonrpc: "2.0", id, result: [] }),
-      });
-    });
-
-    await page.route("**/api/faucet", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ ok: true }),
-      });
-    });
+    await stubShellNetworkCalls(page, accountMap);
 
     await page.route("**/api/rails/*/enrichment**", async (route) => {
       await route.fulfill({

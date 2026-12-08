@@ -12,6 +12,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Table, type TableColumn } from "@astryxdesign/core/Table";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { DOCS_ANCHOR_ID } from "@/lib/docs-anchors";
 import {
   LIVE_MODE_MAX_STAKE_USDC,
   MIN_OPENING_STAKE_USDC,
@@ -210,8 +211,7 @@ const GLOSSARY_ROWS: TwoColRow[] = [
   {
     id: "modes",
     term: "Practice Mode & Live Mode",
-    definition:
-      "Practice Mode is the default zero-risk play-money mode (mUSDC). Live Mode is the opt-in real-money mode (USDC) with a $10 per-action cap.",
+    definition: `Practice Mode is the default zero-risk play-money mode (mUSDC). Live Mode is the opt-in real-money mode (USDC) with a $${LIVE_MODE_MAX_STAKE_USDC} per-action cap.`,
   },
 ];
 
@@ -226,7 +226,7 @@ export function DocsGuideAdvancedSections() {
       {/* Section 4: Rail Lifecycle, Opening Stakes & Live Trades */}
       <Section padding={5}>
         <VStack gap={4}>
-          <Heading level={2} id="rail-lifecycle" className="scroll-mt-20">
+          <Heading level={2} id={DOCS_ANCHOR_ID.railLifecycle} className="scroll-mt-20">
             4. How a Rail Works: Lifecycle, Opening Stakes &amp; Live Trades
           </Heading>
           <Text>
@@ -334,7 +334,7 @@ export function DocsGuideAdvancedSections() {
 
           {/* #live-trading sub-anchor */}
           <VStack gap={3}>
-            <Heading level={3} id="live-trading" className="scroll-mt-20">
+            <Heading level={3} id={DOCS_ANCHOR_ID.liveTrading} className="scroll-mt-20">
               Live Trades: Buy, Cash Out, Flip &amp; Redeem Pair
             </Heading>
             <Text>
@@ -374,9 +374,11 @@ export function DocsGuideAdvancedSections() {
                   buys roughly 15.0 Player A shares.
                 </Text>
                 <Text>
-                  3. Cash Out or Flip (Carol): Carol bought 10.0 Player B shares earlier at $0.45.
-                  Mid-match, she can either Cash Out back to collateral (paying {FEE_PCT}) or Flip
-                  her Player B shares directly into Player A shares for a 0% fee.
+                  3. Cash Out or Flip (Carol): Carol bought 10.0 Player B shares earlier at $0.45
+                  ($4.50 total), now priced near $0.40/share. Mid-match, Cashing Out returns $4.00
+                  gross minus the {FEE_PCT} fee ($0.08) = $3.92 net. Alternatively, Flipping her
+                  10.0 Player B shares directly into Player A shares (~$0.60/share) yields roughly
+                  6.67 Player A shares with a 0% fee ($0.00).
                 </Text>
                 <Text>
                   4. Resolution &amp; Settlement: Player A wins the Match. The Resolver declares
@@ -409,8 +411,8 @@ export function DocsGuideAdvancedSections() {
       {/* Section 5: Trust Model, Refunds & Edge Cases */}
       <Section padding={5}>
         <VStack gap={4}>
-          <Heading level={2} id="trust-and-edge-cases" className="scroll-mt-20">
-            5. Trust Model, Fees &amp; Edge Cases
+          <Heading level={2} id={DOCS_ANCHOR_ID.trustAndEdgeCases} className="scroll-mt-20">
+            5. Trust Model, Refunds &amp; Edge Cases
           </Heading>
           <Text>
             RailBird is non-custodial: all Opening Stakes and Live Trade collateral live in Solana
@@ -484,13 +486,14 @@ export function DocsGuideAdvancedSections() {
       {/* Section 6: For Hosts, Organizers & Streamers */}
       <Section padding={5}>
         <VStack gap={4}>
-          <Heading level={2} id="hosts-and-streamers" className="scroll-mt-20">
+          <Heading level={2} id={DOCS_ANCHOR_ID.hostsAndStreamers} className="scroll-mt-20">
             6. For Hosts, Organizers &amp; Streamers
           </Heading>
           <Text>
             Anyone can spin up a cue-sports Rail from the Create Rail page in seconds. Pick one of
-            three presets, enter both player names (the on-chain match label is capped at 64 bytes),
-            and optionally add a title, venue, and YouTube or Twitch stream URL.
+            three presets, enter both player names (encoded on-chain in the 64-byte format
+            RB|Discipline|Race|Player A vs Player B, such as RB|9-Ball|R7|Filler vs Gorst), and
+            optionally add a title, venue, and YouTube or Twitch stream URL.
           </Text>
 
           <Table
@@ -560,7 +563,7 @@ export function DocsGuideAdvancedSections() {
       {/* Section 7: Protocol Analytics */}
       <Section padding={5}>
         <VStack gap={4}>
-          <Heading level={2} id="analytics" className="scroll-mt-20">
+          <Heading level={2} id={DOCS_ANCHOR_ID.analytics} className="scroll-mt-20">
             7. Protocol Analytics
           </Heading>
           <Text>
@@ -595,7 +598,7 @@ export function DocsGuideAdvancedSections() {
       {/* Section 8: Glossary & FAQ */}
       <Section padding={5}>
         <VStack gap={4}>
-          <Heading level={2} id="glossary-and-faq" className="scroll-mt-20">
+          <Heading level={2} id={DOCS_ANCHOR_ID.glossaryAndFaq} className="scroll-mt-20">
             8. Glossary &amp; FAQ
           </Heading>
           <Text>

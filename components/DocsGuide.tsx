@@ -17,7 +17,8 @@ import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { AppShellNav } from "./AppShellNav";
 import { DocsGuideAdvancedSections } from "./DocsGuideAdvancedSections";
 import { LiveModeDisclosureBanner } from "./LiveModeDisclosureBanner";
-import { DOCS_SECTIONS, buildDocsHref } from "@/lib/docs-anchors";
+import { DOCS_ANCHOR_ID, DOCS_SECTIONS, buildDocsHref } from "@/lib/docs-anchors";
+import { PRACTICE_TOPUP_TARGET_SOL } from "@/lib/network-constants";
 import { LIVE_MODE_MAX_STAKE_USDC } from "@/lib/rail-lifecycle";
 
 type ComparisonRow = {
@@ -49,7 +50,7 @@ const MODE_COMPARISON_ROWS: ComparisonRow[] = [
   {
     id: "fees",
     aspect: "Network Fees & Rent",
-    left: "Auto-topped up up to 0.08 SOL when creating a Rail",
+    left: `Automatically topped up to ${PRACTICE_TOPUP_TARGET_SOL} SOL when creating a Rail`,
     right: "You hold a small amount of SOL in your wallet for Solana transaction fees and rent",
   },
   {
@@ -179,7 +180,7 @@ export function DocsGuide() {
                 {/* Section 1: Quick Start */}
                 <Section padding={5}>
                   <VStack gap={4}>
-                    <Heading level={2} id="quick-start" className="scroll-mt-20">
+                    <Heading level={2} id={DOCS_ANCHOR_ID.quickStart} className="scroll-mt-20">
                       1. Quick Start
                     </Heading>
                     <Text>
@@ -236,7 +237,7 @@ export function DocsGuide() {
                 {/* Section 2: Practice Mode vs. Live Mode & Wallets */}
                 <Section padding={5}>
                   <VStack gap={4}>
-                    <Heading level={2} id="modes-and-wallets" className="scroll-mt-20">
+                    <Heading level={2} id={DOCS_ANCHOR_ID.modesAndWallets} className="scroll-mt-20">
                       2. Practice Mode vs. Live Mode &amp; Wallets
                     </Heading>
                     <Text>
@@ -330,7 +331,7 @@ export function DocsGuide() {
                 {/* Section 3: Browsing the Board & Watch Parties */}
                 <Section padding={5}>
                   <VStack gap={4}>
-                    <Heading level={2} id="board-and-watch-parties" className="scroll-mt-20">
+                    <Heading level={2} id={DOCS_ANCHOR_ID.boardAndWatchParties} className="scroll-mt-20">
                       3. Browsing the Board &amp; Watch Parties
                     </Heading>
                     <Text>
@@ -378,7 +379,7 @@ export function DocsGuide() {
                     <Divider />
 
                     <VStack gap={2}>
-                      <Heading level={3} id="fair-odds" className="scroll-mt-20">
+                      <Heading level={3} id={DOCS_ANCHOR_ID.fairOdds} className="scroll-mt-20">
                         Score-Implied Fair Odds &amp; Fair Edge
                       </Heading>
                       <Text>
@@ -389,7 +390,7 @@ export function DocsGuide() {
                       </Text>
                       <Text color="secondary">
                         The Fair Edge indicator compares live Rail odds against this score-implied
-                        benchmark. A positive edge highlights where the live market price differs
+                        benchmark. A positive edge highlights where the live Rail price differs
                         from the pure score math — for example, when spectators believe a stronger
                         player will come back from behind. Score-Implied Fair Odds is a mathematical
                         reference point, not financial advice or a player-skill rating.

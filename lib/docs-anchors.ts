@@ -26,7 +26,7 @@ export const DOCS_SECTIONS = [
   {
     id: "trust-and-edge-cases",
     number: 5,
-    title: "Trust Model, Fees & Edge Cases",
+    title: "Trust Model, Refunds & Edge Cases",
     shortLabel: "Trust & Edge Cases",
   },
   {
@@ -71,6 +71,19 @@ export const DOCS_ALL_ANCHORS: readonly DocsAnchorId[] = [
   ...DOCS_SECTIONS.map((section) => section.id),
   ...DOCS_SUB_ANCHORS.map((sub) => sub.id),
 ];
+
+export const DOCS_ANCHOR_ID = {
+  quickStart: "quick-start",
+  modesAndWallets: "modes-and-wallets",
+  boardAndWatchParties: "board-and-watch-parties",
+  fairOdds: "fair-odds",
+  railLifecycle: "rail-lifecycle",
+  liveTrading: "live-trading",
+  trustAndEdgeCases: "trust-and-edge-cases",
+  hostsAndStreamers: "hosts-and-streamers",
+  analytics: "analytics",
+  glossaryAndFaq: "glossary-and-faq",
+} as const satisfies Record<string, DocsAnchorId>;
 
 const DOCS_ANCHOR_SET = new Set<string>(DOCS_ALL_ANCHORS);
 
