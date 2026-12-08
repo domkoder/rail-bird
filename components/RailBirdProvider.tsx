@@ -222,18 +222,19 @@ function RailBirdProviderInner({
   );
 
   // Initialize Practice Mode burner wallet lazily once Practice Mode is active after session hydration.
+  // Initialize Practice Mode burner wallet once Devnet is active (lazy if the
+  // session started in Live Mode), then auto-fund play-money balances once.
+  const burnerInitStartedRef = useRef(false);
   useEffect(() => {
-    if (!hasHydratedNetwork || network !== "devnet" || burnerKeypair) {
+    if (!hasHydratedNetwork || network !== "devnet" || burnerInitStartedRef.current) {
       return;
     }
-    let cancelled = false;
-    void (async () => {
-      const { keypair, created } = loadOrCreateBurnerKeypair();
-      if (cancelled) return;
-      setBurnerKeypair(keypair);
+    burnerInitStartedRef.current = true;
+    const { keypair, created } = loadOrCreateBurnerKeypair();
+    setBurnerKeypair(keypair);
 
+    void (async () => {
       const current = await loadBalancesFor(keypair.publicKey, "devnet");
-      if (cancelled) return;
       const pubkeyStr = keypair.publicKey.toBase58();
       const needsFunding = created || (current.sol < 0.005 && current.usdc < 1);
       if (needsFunding && autoFundedPubkeyRef.current !== pubkeyStr) {
@@ -241,11 +242,7 @@ function RailBirdProviderInner({
         await fundAndRefresh(keypair);
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [burnerKeypair, fundAndRefresh, hasHydratedNetwork, loadBalancesFor, network]);
+  }, [fundAndRefresh, hasHydratedNetwork, loadBalancesFor, network]);
 
   // Reload balances whenever active network or active publicKey changes.
   const activePubkeyStr = publicKey?.toBase58() ?? null;

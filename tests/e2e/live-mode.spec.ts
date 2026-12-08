@@ -601,7 +601,9 @@ test("toggles Practice Mode <-> Live Mode with disclosure banner, Wallet Standar
 
   await page.getByText("Phantom", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Connect a Solana Wallet" })).toHaveCount(0);
-  await expect(page.getByText("$25.00 USDC")).toBeVisible();
+  await expect(
+    page.getByRole("navigation").getByText("$25.00 USDC", { exact: true }),
+  ).toBeVisible();
   const phantomNavBtn = page
     .getByRole("navigation")
     .getByRole("button", { name: `Phantom · ${formatShortKey(fixtures.phantom.address)}` });
@@ -650,7 +652,9 @@ test("rejects >$10 USDC on Opening Stakes and Live Trades before wallet signing 
   // Connect Phantom (also the Rail's Resolver)
   await page.getByRole("navigation").getByRole("button", { name: "Connect Wallet" }).click();
   await page.getByText("Phantom", { exact: true }).click();
-  await expect(page.getByText("$25.00 USDC")).toBeVisible();
+  await expect(
+    page.getByRole("navigation").getByText("$25.00 USDC", { exact: true }),
+  ).toBeVisible();
 
   // Enter $15 into Opening Stake (> $10 cap) and submit -> rejected before wallet signature prompt
   const openingInput = page.getByLabel("Opening Stake Amount (USDC)");
@@ -685,11 +689,14 @@ test("rejects >$10 USDC on Opening Stakes and Live Trades before wallet signing 
   expect(walletCalls.signMessage).toBeGreaterThanOrEqual(1);
   expect(getSignedMetadataPosts()).toBeGreaterThanOrEqual(1);
 
-  // 2. Open Mainnet Live Trading Rail in Live Mode and verify $10 Buy cap rejection
+  // 2. Open Mainnet Live Trading Rail in Live Mode (persists across nav) and verify $10 Buy cap rejection
   await page.goto(`/rail/${fixtures.mainnetLiveVaultPda}`);
-  await page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name: "Live" }).click();
-  await page.getByRole("navigation").getByRole("button", { name: "Connect Wallet" }).click();
-  await page.getByText("Phantom", { exact: true }).click();
+  await expect(
+    page.getByRole("radiogroup", { name: "Mode" }).getByRole("radio", { name: "Live" }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("navigation").getByText("$25.00 USDC", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Phase 3 · Live Trading Active" })).toBeVisible();
 
   // Enter $15 into Live Trade Buy (> $10 cap) -> shows cap error & disables Buy before wallet prompt

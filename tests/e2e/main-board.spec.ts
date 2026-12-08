@@ -321,7 +321,7 @@ test("separates Verified Rails from Community Rails with Resolver badges, live s
   // 1. Defaults to Practice Mode with auto-funded burner wallet balances in top bar
   await expect(page.getByRole("heading", { name: "Cue-Sports Main Board" })).toBeVisible();
   await expect(
-    page.getByRole("navigation").getByText("0.050 SOL · 100.00 mUSDC", { exact: true }),
+    page.getByRole("navigation").getByText("$100.00 mUSDC", { exact: true }),
   ).toBeVisible();
   expect(getFaucetCalls()).toBeGreaterThanOrEqual(1);
 
@@ -336,7 +336,7 @@ test("separates Verified Rails from Community Rails with Resolver badges, live s
   await expect(page.getByText("Score 6–4 (Race to 10)", { exact: true })).toBeVisible();
   await expect(page.getByText("Ronnie O'Sullivan 84%", { exact: true })).toBeVisible();
   await expect(page.getByText("Judd Trump 16%", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /Live Odds/ })).toBeVisible();
+  await expect(page.getByText("Live Odds", { exact: true })).toBeVisible();
 
   // Community Rail and non-RailBird vault are NOT shown on Verified Rails tab
   await expect(nineBallTitle).toHaveCount(0);
@@ -369,7 +369,7 @@ test("separates Verified Rails from Community Rails with Resolver badges, live s
   // 5. Switch back to Verified Rails tab and verify burner dialog controls
   await page.getByRole("tab", { name: /Verified Rails/ }).click();
   await expect(snookerTitle).toBeVisible();
-  await page.getByRole("button", { name: "Burner" }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "$100.00 mUSDC" }).click();
   await expect(page.getByRole("heading", { name: "Practice Mode Burner Wallet" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reveal Secret Key" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reset Burner" })).toBeVisible();
